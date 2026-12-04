@@ -1177,6 +1177,11 @@ function herstelSessie() {
   document.getElementById('sessie-notities').value = '';
   document.getElementById('overload-banners').innerHTML = '';
   document.getElementById('add-oef-panel').style.display = 'none';
+  // Vul de oefening-dropdown opnieuw (zonder oefeningen die al in sessie zitten)
+  const huidigeKeys = new Set(sessieState.oefs.map(o => o.oefening_key));
+  const sel = document.getElementById('add-oef-select');
+  sel.innerHTML = ALLE_OEFENINGEN.filter(o => !huidigeKeys.has(o.key))
+    .map(o => `<option value="${o.key}">${o.naam} (${o.spiergroep})</option>`).join('');
   ['happy','ok','sad'].forEach(f => {
     document.getElementById('ss-'+f).className = 'smiley-btn' + (f===sessieGevoel?' sel-'+f:'');
   });
