@@ -338,7 +338,7 @@ const ALLE_OEFENINGEN = [
   {key:'dips',naam:'Dips',spiergroep:'triceps/borst',reps_min:8,reps_max:12,gewicht_start:0,gewicht_stap:5,uitleg:'Eigen gewicht, romp iets voorover voor borst of rechtop voor triceps.'},
   {key:'curls',naam:'Bicep Curl',spiergroep:'biceps',reps_min:10,reps_max:15,gewicht_start:12,gewicht_stap:2,uitleg:'Dumbbells naar schouder krullen, ellebogen vast langs het lijf.'},
   {key:'lowcablefly',naam:'Low Cable Fly',spiergroep:'borst',reps_min:12,reps_max:15,gewicht_start:11.5,gewicht_stap:2.3,uitleg:'Kabel op laagste stand. Armen licht gebogen, van beneden/buiten omhoog naar elkaar toe voor de borst bewegen. Traint bovenste en binnenste borst.'},
-  {key:'chestpress',naam:'Chest Press (machine)',spiergroep:'borst',reps_min:8,reps_max:12,gewicht_start:52,gewicht_stap:6.5,uitleg:'Zit rechtop, handgrepen op borsthoogte. Druk naar voren uit en breng gecontroleerd terug. Stel zitting in zodat grepen op borstniveau zitten.'},
+  {key:'chestpress',naam:'Chest Press (machine)',spiergroep:'borst',reps_min:8,reps_max:12,gewicht_start:39,gewicht_stap:6.5,uitleg:'Zit rechtop, handgrepen op borsthoogte. Druk naar voren uit en breng gecontroleerd terug. Stel zitting in zodat grepen op borstniveau zitten.'},
 ];
 
 // ── UTILS ──────────────────────────────────────────────
@@ -356,12 +356,19 @@ function dagGeleden(d) {
   if (!d) return null;
   return Math.floor((new Date()-new Date(d+'T00:00:00'))/86400000);
 }
-function pyramidWeights(start, stap, n) {
-  if (n===1) return [start];
-  if (n===2) return [start, start+stap];
-  if (n===3) return [start, start+stap, start];
-  if (n===4) return [start, start+stap, start+stap*2, start+stap];
-  return [start, start+stap, start+stap*2, start+stap, start];
+function pyramidWeights(start, stap, n, reeks) {
+  // Als er een vaste reeks is, gebruik die voor nauwkeurige stappen
+  function volgende(v, delta) {
+    if (!reeks) return Math.round((v + delta * stap) * 10) / 10;
+    const idx = reeks.reduce((best, w, j) => Math.abs(w - v) < Math.abs(reeks[best] - v) ? j : best, 0);
+    return reeks[Math.max(0, Math.min(reeks.length - 1, idx + delta))];
+  }
+  const s0 = start, s1 = volgende(start, 1), s2 = volgende(start, 2);
+  if (n===1) return [s0];
+  if (n===2) return [s0, s1];
+  if (n===3) return [s0, s1, s0];
+  if (n===4) return [s0, s1, s2, s1];
+  return [s0, s1, s2, s1, s0];
 }
 function setBtnLoading(id, loading) {
   const btn = document.getElementById(id);
@@ -555,7 +562,7 @@ async function beginSessie(naam) {
     const stap = parseFloat(oef.gewicht_stap) || 2.5;
     sessieState.oefData[oef.oefening_key] = {
       open: false, done: false, gevoel: null, extra: false,
-      sets: pyramidWeights(start, stap, oef.sets_aantal||3).map(g => ({gewicht:g, reps:null}))
+      sets: pyramidWeights(start, stap, oef.sets_aantal||3, GEWICHT_REEKSEN[oef.oefening_key]).map(g => ({gewicht:g, reps:null}))
     };
   });
 
@@ -583,7 +590,7 @@ function addExtraOef() {
     gewicht_start:oef.gewicht_start, gewicht_stap:oef.gewicht_stap, volgorde:99, uitleg:oef.uitleg };
   sessieState.oefs.push(extraOef);
   sessieState.oefData[oef.key] = { open:true, done:false, gevoel:null, extra:true,
-    sets: pyramidWeights(oef.gewicht_start, oef.gewicht_stap, 3).map(g => ({gewicht:g, reps:null})) };
+    sets: pyramidWeights(oef.gewicht_start, oef.gewicht_stap, 3, GEWICHT_REEKSEN[oef.key]).map(g => ({gewicht:g, reps:null})) };
   const sel = document.getElementById('add-oef-select');
   Array.from(sel.options).forEach(opt => { if (opt.value === key) opt.remove(); });
   addOefOpen = false;
@@ -715,7 +722,7 @@ async function setSetsAantal(key, n, start, stap) {
   const st = sessieState.oefData[key];
   const huidig = st.sets.length;
   if (n === huidig) return;
-  const nieuweGewichten = pyramidWeights(parseFloat(start), parseFloat(stap), n);
+  const nieuweGewichten = pyramidWeights(parseFloat(start), parseFloat(stap), n, GEWICHT_REEKSEN[key]);
   st.sets = nieuweGewichten.map((g, i) => ({
     gewicht: st.sets[i]?.gewicht ?? g,
     reps: st.sets[i]?.reps ?? null,
@@ -743,7 +750,7 @@ async function acceptOverload(id, key, oud, nieuw) {
   if (idx>=0) SCHEMAS[idx].gewicht_start = nieuw;
   if (sessieState?.oefData[key]) {
     const oef = sessieState.oefs.find(o=>o.oefening_key===key);
-    sessieState.oefData[key].sets = pyramidWeights(nieuw, oef.gewicht_stap, oef.sets_aantal).map(g=>({gewicht:g,reps:null}));
+    sessieState.oefData[key].sets = pyramidWeights(nieuw, oef.gewicht_stap, oef.sets_aantal, GEWICHT_REEKSEN[key]).map(g=>({gewicht:g,reps:null}));
   }
   document.getElementById('banner-'+key)?.remove();
   renderSessie(); toast('✓ Gewicht verhoogd naar '+nieuw+'kg');
