@@ -675,10 +675,23 @@ function removeExtraOef(key) {
   }
   renderSessie(); toast('Oefening verwijderd');
 }
+// Vaste gewichtsreeksen voor machines met onregelmatige stappen
+const GEWICHT_REEKSEN = {
+  chestpress: [4.5,11,18,25,32,39,45,52,59,66,72,79,86,93,100,107,113]
+};
+
 function stapGewicht(key, i, delta) {
   const huidig = parseFloat(sessieState.oefData[key].sets[i].gewicht) || 0;
-  const nieuw = Math.max(0, Math.round((huidig + delta) * 10) / 10);
-  setGewicht(key, i, nieuw);
+  const reeks = GEWICHT_REEKSEN[key];
+  if (reeks) {
+    // Zoek dichtstbijzijnde waarde in reeks, dan stap omhoog of omlaag
+    const idx = reeks.reduce((best, v, j) => Math.abs(v - huidig) < Math.abs(reeks[best] - huidig) ? j : best, 0);
+    const nieuwIdx = Math.max(0, Math.min(reeks.length - 1, idx + (delta > 0 ? 1 : -1)));
+    setGewicht(key, i, reeks[nieuwIdx]);
+  } else {
+    const nieuw = Math.max(0, Math.round((huidig + delta) * 10) / 10);
+    setGewicht(key, i, nieuw);
+  }
 }
 
 async function setGewicht(key, i, v) {
