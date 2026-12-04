@@ -1144,19 +1144,9 @@ async function renderVoortgang() {
     const draft = JSON.parse(raw);
     // Niet ouder dan 12 uur
     if (!draft.sessieState || Date.now() - draft.ts > 12 * 3600 * 1000) { clearSessieLocaal(); return; }
-    const banner = document.createElement('div');
-    banner.id = 'draft-banner';
-    banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:300;background:#1a1f2e;border-bottom:2px solid #e85d26;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px';
-    banner.innerHTML = `
-      <div style="font-size:14px"><strong>⚡ Sessie hervat</strong><br>
-        <span style="font-size:12px;color:#94a3b8">${draft.sessieState.naam} · niet opgeslagen</span>
-      </div>
-      <div style="display:flex;gap:8px">
-        <button onclick="herstelSessie()" style="background:#e85d26;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer">Doorgaan</button>
-        <button onclick="verwerpDraft()" style="background:none;border:1px solid #2e3650;color:#94a3b8;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer">Weggooien</button>
-      </div>`;
-    document.body.prepend(banner);
     window._draft = draft;
+    // Direct herstellen zonder tussenstap
+    herstelSessie();
   } catch(e) { clearSessieLocaal(); }
 })();
 
