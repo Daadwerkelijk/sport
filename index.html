@@ -101,6 +101,20 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 .chart-wrap canvas{max-height:200px}
 #toast{position:fixed;bottom:calc(var(--nav-h)+16px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);color:var(--text);padding:10px 20px;border-radius:20px;font-size:14px;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:200;border:1px solid var(--border)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#claude-modal.open{display:flex;animation:slideUp .25s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(40px);}to{opacity:1;transform:translateY(0);}}
+.claude-loading{display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 0;color:var(--muted);}
+.claude-dot-anim{display:flex;gap:5px;}
+.claude-dot-anim span{width:7px;height:7px;border-radius:50%;background:var(--p400);animation:dotBounce .8s infinite;}
+.claude-dot-anim span:nth-child(2){animation-delay:.15s;}
+.claude-dot-anim span:nth-child(3){animation-delay:.3s;}
+@keyframes dotBounce{0%,80%,100%{transform:scale(.7);opacity:.5;}40%{transform:scale(1);opacity:1;}}
+.claude-section{margin-bottom:14px;}
+.claude-section-title{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+.claude-block{background:var(--p50);border-left:3px solid var(--p400);border-radius:0 10px 10px 0;padding:10px 12px;margin-bottom:8px;font-size:13px;color:var(--p900);line-height:1.6;}
+.claude-block.groen{background:var(--t50);border-color:var(--t400);color:var(--t900);}
+.claude-block.amber{background:var(--a50);border-color:var(--a400);color:var(--a900);}
+.claude-block.coral{background:var(--c50);border-color:var(--c400);color:var(--c900);}
 .spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .loading-row{display:flex;justify-content:center;padding:32px;color:var(--muted);gap:10px;align-items:center}
@@ -275,6 +289,21 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
   </button>
 </nav>
 <div id="toast"></div>
+
+<!-- Claude analyse modal -->
+<div id="claude-modal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(38,33,92,.45);backdrop-filter:blur(4px);padding:20px;align-items:flex-end;">
+  <div style="background:var(--white);border-radius:20px 20px 0 0;width:100%;max-height:80vh;overflow-y:auto;padding:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="width:28px;height:28px;background:var(--p600);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;">🤖</div>
+        <span style="font-size:15px;font-weight:600;color:var(--p900);">Claude analyse</span>
+      </div>
+      <button onclick="sluitModal()" style="background:var(--bg);border:none;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:18px;color:var(--muted);">×</button>
+    </div>
+    <div id="claude-rit-info" style="background:var(--p50);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px;color:var(--p800);"></div>
+    <div id="claude-output" style="font-size:14px;line-height:1.7;color:var(--text);min-height:80px;"></div>
+  </div>
+</div>
 
 <script>
 // ── SUPABASE ───────────────────────────────────────────
@@ -730,12 +759,91 @@ async function saveSessie() {
 
     clearSessieLocaal();
     toast('✓ Sessie opgeslagen!');
+    analyseerGymSessie(sessie.id, sessieState);
     sessieState = null;
     showScreen('home');
   } catch(e) {
     toast('Fout: ' + e.message, 4000);
     setBtnLoading('save-sessie-btn', false);
   }
+}
+
+async function analyseerGymSessie(sessieId, state) {
+  const modal = document.getElementById('claude-modal');
+  const output = document.getElementById('claude-output');
+  const ritInfo = document.getElementById('claude-rit-info');
+
+  // Haal sets op voor de analyse
+  const { data: sets } = await sb.from('gym_sets')
+    .select('*').eq('sessie_id', sessieId);
+
+  // Bouw context per oefening
+  const perOef = {};
+  (sets||[]).forEach(s => {
+    if (!perOef[s.oefening_key]) perOef[s.oefening_key] = [];
+    perOef[s.oefening_key].push(s);
+  });
+
+  const oefRegels = Object.entries(perOef).map(([key, sets]) => {
+    const naam = ALLE_OEFENINGEN.find(o=>o.key===key)?.naam || key;
+    const setsTxt = sets.map(s=>`set${s.set_nummer}: ${s.gewicht}kg × ${s.reps||'?'} reps`).join(', ');
+    const notitie = sets[0]?.notities ? ` (notitie: ${sets[0].notities})` : '';
+    return `- ${naam}: ${setsTxt}${notitie}`;
+  }).join('\n');
+
+  const datum = new Date().toLocaleDateString('nl-NL');
+  ritInfo.textContent = `Gym · ${state.naam} · ${datum}`;
+  output.innerHTML = `<div class="claude-loading"><div class="claude-dot-anim"><span></span><span></span><span></span></div><div style="font-size:13px;">Claude analyseert je sessie...</div></div>`;
+  modal.style.display = 'flex';
+  setTimeout(()=>modal.classList.add('open'),10);
+
+  const prompt = `Je bent een ervaren personal trainer. Een sporter (man, 49 jaar, 177cm, 77kg, traint ~2x per week in de gym al een jaar) heeft zojuist een gym sessie afgerond. Analyseer de sessie en geef persoonlijk, concreet advies.
+
+=== SESSIE ===
+Schema: ${state.naam}
+Datum: ${datum}
+
+Oefeningen:
+${oefRegels}
+
+Geef je analyse in deze structuur:
+1. **Prestatie** – hoe was het volume en de intensiteit? Noem concrete oefeningen.
+2. **Techniek & patroon** – wat valt op aan de set/rep verdeling of gewichtskeuze?
+3. **Aandachtspunten** – wat ging goed of verdient aandacht?
+4. **Advies volgende sessie** – één concrete aanbeveling.
+
+Schrijf direct en persoonlijk in het Nederlands, maximaal 200 woorden. Gebruik geen opsommingstekens maar gewone alinea's per punt.`;
+
+  try {
+    const resp = await fetch(`${SB_URL}/functions/v1/dynamic-action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SB_KEY },
+      body: JSON.stringify({prompt})
+    });
+    const data = await resp.json();
+    const tekst = data.content?.map(b=>b.text||'').join('') || 'Geen analyse ontvangen.';
+    const secties = tekst.split(/\n(?=\d\.)/).filter(Boolean);
+    if (secties.length >= 2) {
+      const kleuren = ['groen','','amber',''];
+      output.innerHTML = secties.map((s,i) => {
+        const titel = s.match(/^\d+\.\s+\*\*(.+?)\*\*/)?.[1] || '';
+        const inhoud = s.replace(/^\d+\.\s+\*\*(.+?)\*\*\s*[–-]?\s*/,'').trim();
+        return `<div class="claude-section">
+          ${titel?`<div class="claude-section-title">${titel}</div>`:''}
+          <div class="claude-block ${kleuren[i]||''}">${inhoud}</div>
+        </div>`;
+      }).join('');
+    } else {
+      output.innerHTML = `<div class="claude-block">${tekst.replace(/\n/g,'<br>')}</div>`;
+    }
+  } catch(e) {
+    output.innerHTML = `<div class="claude-block coral">Analyse niet beschikbaar — controleer je verbinding.</div>`;
+  }
+}
+
+function sluitModal() {
+  document.getElementById('claude-modal').classList.remove('open');
+  setTimeout(()=>document.getElementById('claude-modal').style.display='none',250);
 }
 
 function cancelSessie() {
@@ -1080,6 +1188,11 @@ function verwerpDraft() {
 }
 
 loadHome();
+
+// Click-outside om claude modal te sluiten
+document.getElementById('claude-modal').addEventListener('click', function(e) {
+  if (e.target === this) sluitModal();
+});
 
 // Service worker registratie (vereist voor PWA installatie)
 if ('serviceWorker' in navigator) {
