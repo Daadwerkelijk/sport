@@ -695,6 +695,7 @@ async function setGewicht(key, i, v) {
       toast(`✓ Startgewicht ${val}kg onthouden`);
     }
   }
+  renderSessie();
 }
 function setReps(key,i,v) { sessieState.oefData[key].sets[i].reps=parseInt(v); }
 async function setSetsAantal(key, n, start, stap) {
