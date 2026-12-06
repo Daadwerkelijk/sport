@@ -196,7 +196,10 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
             <textarea id="sessie-notities" rows="2" placeholder="Bijzonderheden..."></textarea>
           </div>
         </div>
-        <button class="btn btn-primary" style="margin-top:8px" id="save-sessie-btn" onclick="saveSessie()">💾 Sessie opslaan</button>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+          <button class="btn btn-primary" id="save-sessie-btn" onclick="saveSessie(true)" style="padding:18px 20px;font-size:18px;">🤖 Afronden + Analyse</button>
+          <button class="btn btn-secondary" id="save-sessie-btn2" onclick="saveSessie(false)" style="font-size:14px;">💾 Alleen afronden</button>
+        </div>
       </div>
     </div>
   </div>
@@ -312,7 +315,7 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
       <button onclick="sluitModal()" style="background:var(--bg);border:none;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:18px;color:var(--muted);">×</button>
     </div>
     <div id="claude-rit-info" style="background:var(--p50);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px;color:var(--p800);"></div>
-    <div id="claude-output" style="font-size:14px;line-height:1.7;color:var(--text);min-height:80px;"></div>
+    <div id="claude-output" style="font-size:17px;line-height:1.8;color:var(--text);min-height:80px;"></div>
   </div>
 </div>
 
@@ -790,8 +793,9 @@ async function acceptOverload(id, key, oud, nieuw) {
   renderSessie(); toast('✓ Gewicht verhoogd naar '+nieuw+'kg');
 }
 
-async function saveSessie() {
+async function saveSessie(metAnalyse=false) {
   setBtnLoading('save-sessie-btn', true);
+  setBtnLoading('save-sessie-btn2', true);
   try {
     const { data: sessie, error } = await sb.from('gym_sessies').insert({
       datum: new Date().toISOString().split('T')[0],
@@ -828,12 +832,14 @@ async function saveSessie() {
 
     clearSessieLocaal();
     toast('✓ Sessie opgeslagen!');
-    analyseerGymSessie(sessie.id, sessieState);
+    const savedState = sessieState;
     sessieState = null;
     showScreen('home');
+    if (metAnalyse) analyseerGymSessie(sessie.id, savedState);
   } catch(e) {
     toast('Fout: ' + e.message, 4000);
     setBtnLoading('save-sessie-btn', false);
+    setBtnLoading('save-sessie-btn2', false);
   }
 }
 
