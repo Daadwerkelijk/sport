@@ -332,7 +332,7 @@ const ALLE_OEFENINGEN = [
   {key:'overhead',naam:'Overhead Press',spiergroep:'schouder',reps_min:8,reps_max:12,gewicht_start:40,gewicht_stap:2.5,uitleg:'Dumbbells boven het hoofd drukken.'},
   {key:'lateral',naam:'Lateral Raise',spiergroep:'schouder',reps_min:12,reps_max:15,gewicht_start:10,gewicht_stap:2.5,uitleg:'Dumbbells zijwaarts opheffen tot schouderhoogte.'},
   {key:'frontraise',naam:'Front Raise',spiergroep:'schouder',reps_min:12,reps_max:15,gewicht_start:8,gewicht_stap:2.5,uitleg:'Dumbbells naar voren heffen tot schouderhoogte.'},
-  {key:'pulldown',naam:'Lat Pulldown',spiergroep:'rug',reps_min:10,reps_max:12,gewicht_start:50,gewicht_stap:5,uitleg:'Stang naar borst trekken, schouderbladen samenknijpen.'},
+  {key:'pulldown',naam:'Lat Pulldown',spiergroep:'rug',reps_min:10,reps_max:12,gewicht_start:52,gewicht_stap:7,uitleg:'Stang naar borst trekken, schouderbladen samenknijpen.'},
   {key:'seated-row',naam:'Seated Cable Row',spiergroep:'rug',reps_min:10,reps_max:12,gewicht_start:45,gewicht_stap:5,uitleg:'Kabel naar buik trekken, romp stabiel houden.'},
   {key:'facepull',naam:'Face Pull',spiergroep:'schouder',reps_min:15,reps_max:20,gewicht_start:15,gewicht_stap:2.5,uitleg:'Kabel hoog, naar gezicht trekken, ellebogen hoog.'},
   {key:'dips',naam:'Dips',spiergroep:'triceps/borst',reps_min:8,reps_max:12,gewicht_start:0,gewicht_stap:5,uitleg:'Eigen gewicht, romp iets voorover voor borst of rechtop voor triceps.'},
@@ -687,7 +687,8 @@ function removeExtraOef(key) {
 }
 // Vaste gewichtsreeksen voor machines met onregelmatige stappen
 const GEWICHT_REEKSEN = {
-  chestpress: [4.5,11,18,25,32,39,45,52,59,66,72,79,86,93,100,107,113]
+  chestpress: [4.5,11,18,25,32,39,45,52,59,66,72,79,86,93,100,107,113],
+  pulldown:   [4.5,11,18,25,32,39,45,52,59,66,72,79,86,93,100,107,113,120,127,134]
 };
 
 function stapGewicht(key, i, delta) {
