@@ -366,12 +366,14 @@ function pyramidWeights(start, stap, n, reeks) {
     const idx = reeks.reduce((best, w, j) => Math.abs(w - v) < Math.abs(reeks[best] - v) ? j : best, 0);
     return reeks[Math.max(0, Math.min(reeks.length - 1, idx + delta))];
   }
-  const s0 = start, s1 = volgende(start, 1), s2 = volgende(start, 2);
-  if (n===1) return [s0];
-  if (n===2) return [s0, s1];
-  if (n===3) return [s0, s1, s0];
-  if (n===4) return [s0, s1, s2, s1];
-  return [s0, s1, s2, s1, s0];
+  const s0 = reeks ? reeks.reduce((best, v, j) => Math.abs(v - start) < Math.abs(reeks[best] - start) ? j : best, 0) : null;
+  const basis = reeks ? reeks[s0] : start;
+  const r0 = basis, r1 = volgende(basis, 1), r2 = volgende(basis, 2);
+  if (n===1) return [r0];
+  if (n===2) return [r0, r1];
+  if (n===3) return [r0, r1, r0];
+  if (n===4) return [r0, r1, r2, r1];
+  return [r0, r1, r2, r1, r0];
 }
 function setBtnLoading(id, loading) {
   const btn = document.getElementById(id);
