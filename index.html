@@ -846,9 +846,9 @@ async function openSessieDetail(sessieId) {
 
   const { data: sessie } = await sb.from('gym_sessies').select('*').eq('id', sessieId).single();
   const { data: sets } = await sb.from('gym_sets')
-    .select('oefening_key, oefening_naam, set_nr, gewicht, reps')
+    .select('oefening_key, set_nummer, gewicht, reps')
     .eq('sessie_id', sessieId)
-    .order('oefening_key').order('set_nr');
+    .order('oefening_key').order('set_nummer');
 
   document.getElementById('detail-titel').textContent = sessie.schema_naam;
   document.getElementById('detail-datum').textContent = fmtDatum(sessie.datum) + (sessie.gevoel ? ' · ' + gevoelEmoji(sessie.gevoel) : '');
@@ -856,7 +856,8 @@ async function openSessieDetail(sessieId) {
   // Groepeer per oefening
   const groepen = {};
   (sets||[]).forEach(s => {
-    if (!groepen[s.oefening_key]) groepen[s.oefening_key] = { naam: s.oefening_naam || s.oefening_key, sets: [] };
+    const naamObj = ALLE_OEFENINGEN.find(o => o.key === s.oefening_key);
+    if (!groepen[s.oefening_key]) groepen[s.oefening_key] = { naam: naamObj?.naam || s.oefening_key, sets: [] };
     groepen[s.oefening_key].sets.push(s);
   });
 
@@ -866,7 +867,7 @@ async function openSessieDetail(sessieId) {
       <table style="width:100%;font-size:13px">
         <thead><tr style="color:var(--muted)"><th style="text-align:left">Set</th><th>Gewicht</th><th>Reps</th></tr></thead>
         <tbody>${g.sets.map(s => `<tr>
-          <td>Set ${s.set_nr}</td>
+          <td>Set ${s.set_nummer}</td>
           <td style="text-align:center">${s.gewicht} kg</td>
           <td style="text-align:center">${s.reps||'—'}</td>
         </tr>`).join('')}</tbody>
@@ -885,7 +886,7 @@ async function heranalyseer() {
   const oefData = {};
   sets.forEach(s => {
     if (!oefData[s.oefening_key]) oefData[s.oefening_key] = { sets: [], done: true };
-    oefData[s.oefening_key].sets[s.set_nr - 1] = { gewicht: s.gewicht, reps: s.reps };
+    oefData[s.oefening_key].sets[s.set_nummer - 1] = { gewicht: s.gewicht, reps: s.reps };
   });
   const oefs = Object.keys(oefData).map(key => ({ oefening_key: key, oefening_naam: sets.find(s=>s.oefening_key===key)?.oefening_naam || key }));
   const fakeState = { naam: window._detailSessie?.schema_naam, oefs, oefData };
