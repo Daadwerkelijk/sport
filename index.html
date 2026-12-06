@@ -255,6 +255,17 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
   </div>
 
   <!-- VOORTGANG -->
+  <!-- SESSIE DETAIL -->
+  <div id="screen-sessie-detail" class="screen">
+    <div style="padding-top:16px">
+      <button class="btn btn-ghost" onclick="showScreen('home')" style="margin-bottom:12px">← Terug</button>
+      <h1 id="detail-titel">Sessie</h1>
+      <p id="detail-datum" class="subtitle"></p>
+      <div id="detail-sets" style="margin-bottom:16px"></div>
+      <button class="btn btn-primary" onclick="heranalyseer()" style="width:100%">🤖 Analyse opnieuw runnen</button>
+    </div>
+  </div>
+
   <div id="screen-voortgang" class="screen">
     <div style="padding-top:16px">
       <h1>Voortgang</h1>
@@ -409,13 +420,16 @@ async function loadHome() {
 
   const badgeMap = {'Borst':'badge-borst','Schouder':'badge-schouder','Borst + Schouder':'badge-combi','Rug':'badge-rug'};
   document.getElementById('home-gym-list').innerHTML = (sessies||[]).map(s => `
-    <div class="card" style="padding:12px 14px;margin-bottom:8px">
+    <div class="card" style="padding:12px 14px;margin-bottom:8px;cursor:pointer" onclick="openSessieDetail(${s.id})">
       <div class="card-row">
         <div>
           <div style="font-weight:600">${s.schema_naam}</div>
           <div style="font-size:12px;color:var(--muted)">${fmtDatum(s.datum)}</div>
         </div>
-        <div style="font-size:22px">${gevoelEmoji(s.gevoel)}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="font-size:22px">${gevoelEmoji(s.gevoel)}</div>
+          <div style="font-size:12px;color:var(--muted)">›</div>
+        </div>
       </div>
     </div>`).join('') || '<div style="color:var(--muted);font-size:13px;padding:8px 0">Nog geen sessies</div>';
 
@@ -821,6 +835,61 @@ async function saveSessie() {
     toast('Fout: ' + e.message, 4000);
     setBtnLoading('save-sessie-btn', false);
   }
+}
+
+let _detailSessieId = null;
+
+async function openSessieDetail(sessieId) {
+  _detailSessieId = sessieId;
+  showScreen('sessie-detail');
+  document.getElementById('detail-sets').innerHTML = '<div class="loading-row"><div class="spinner"></div></div>';
+
+  const { data: sessie } = await sb.from('gym_sessies').select('*').eq('id', sessieId).single();
+  const { data: sets } = await sb.from('gym_sets')
+    .select('oefening_key, oefening_naam, set_nr, gewicht, reps')
+    .eq('sessie_id', sessieId)
+    .order('oefening_key').order('set_nr');
+
+  document.getElementById('detail-titel').textContent = sessie.schema_naam;
+  document.getElementById('detail-datum').textContent = fmtDatum(sessie.datum) + (sessie.gevoel ? ' · ' + gevoelEmoji(sessie.gevoel) : '');
+
+  // Groepeer per oefening
+  const groepen = {};
+  (sets||[]).forEach(s => {
+    if (!groepen[s.oefening_key]) groepen[s.oefening_key] = { naam: s.oefening_naam || s.oefening_key, sets: [] };
+    groepen[s.oefening_key].sets.push(s);
+  });
+
+  document.getElementById('detail-sets').innerHTML = Object.values(groepen).map(g => `
+    <div class="card" style="padding:12px 14px;margin-bottom:10px">
+      <div style="font-weight:600;margin-bottom:8px">${g.naam}</div>
+      <table style="width:100%;font-size:13px">
+        <thead><tr style="color:var(--muted)"><th style="text-align:left">Set</th><th>Gewicht</th><th>Reps</th></tr></thead>
+        <tbody>${g.sets.map(s => `<tr>
+          <td>Set ${s.set_nr}</td>
+          <td style="text-align:center">${s.gewicht} kg</td>
+          <td style="text-align:center">${s.reps||'—'}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>`).join('') || '<div style="color:var(--muted)">Geen sets gevonden</div>';
+
+  // Sla sessie op voor heranalyse
+  window._detailSessie = sessie;
+  window._detailSets = sets;
+}
+
+async function heranalyseer() {
+  if (!_detailSessieId) return;
+  // Bouw state object zoals analyseerGymSessie verwacht
+  const sets = window._detailSets || [];
+  const oefData = {};
+  sets.forEach(s => {
+    if (!oefData[s.oefening_key]) oefData[s.oefening_key] = { sets: [], done: true };
+    oefData[s.oefening_key].sets[s.set_nr - 1] = { gewicht: s.gewicht, reps: s.reps };
+  });
+  const oefs = Object.keys(oefData).map(key => ({ oefening_key: key, oefening_naam: sets.find(s=>s.oefening_key===key)?.oefening_naam || key }));
+  const fakeState = { naam: window._detailSessie?.schema_naam, oefs, oefData };
+  analyseerGymSessie(_detailSessieId, fakeState);
 }
 
 async function analyseerGymSessie(sessieId, state) {
