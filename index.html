@@ -332,6 +332,7 @@ let sessieGevoel = null;
 let currentSchemaFocus = null;
 let rittenData = [];
 let sessiesData = [];
+let vorigeSets = {};
 let gymSetsData = {};
 let addOefOpen = false;
 let rittenChart = null;
@@ -594,6 +595,7 @@ async function beginSessie(naam) {
     .map(o => `<option value="${o.key}">${o.naam} (${o.spiergroep})</option>`).join('');
 
   document.getElementById('add-oef-panel').style.display = 'none';
+  await laadVorige(oefs.map(o=>o.oefening_key));
   renderSessie();
 }
 
@@ -602,7 +604,7 @@ function toggleAddOef() {
   document.getElementById('add-oef-panel').style.display = addOefOpen ? 'block' : 'none';
 }
 
-function addExtraOef() {
+async function addExtraOef() {
   const key = document.getElementById('add-oef-select').value;
   if (!key || sessieState.oefData[key]) { toast('Al toegevoegd'); return; }
   const oef = ALLE_OEFENINGEN.find(o => o.key === key);
@@ -617,6 +619,7 @@ function addExtraOef() {
   Array.from(sel.options).forEach(opt => { if (opt.value === key) opt.remove(); });
   addOefOpen = false;
   document.getElementById('add-oef-panel').style.display = 'none';
+  await laadVorige([oef.key]);
   renderSessie();
   toast(`✓ ${oef.naam} toegevoegd`);
 }
@@ -627,6 +630,37 @@ function saveSessieLocaal() {
 }
 function clearSessieLocaal() {
   try { localStorage.removeItem('sport_sessie_draft'); } catch(e) {}
+}
+
+// Haal per oefening de sets van de laatste keer op (alle schema's)
+async function laadVorige(keys) {
+  keys = (keys||[]).filter(k => !(k in vorigeSets));
+  if (!keys.length) return;
+  try {
+    const { data } = await sb.from('gym_sets')
+      .select('oefening_key,set_nummer,gewicht,reps,sessie_id')
+      .in('oefening_key', keys)
+      .order('sessie_id',{ascending:false}).limit(400);
+    const laatste = {};
+    (data||[]).forEach(r => {
+      if (!(r.oefening_key in laatste)) laatste[r.oefening_key] = r.sessie_id;
+      if (laatste[r.oefening_key] === r.sessie_id) {
+        (vorigeSets[r.oefening_key] = vorigeSets[r.oefening_key] || []).push(r);
+      }
+    });
+    keys.forEach(k => { if (!vorigeSets[k]) vorigeSets[k] = []; else vorigeSets[k].sort((a,b)=>a.set_nummer-b.set_nummer); });
+  } catch(e) {}
+}
+
+function vorigeTxt(key,i) {
+  const v = (vorigeSets[key]||[])[i];
+  if (!v) return '—';
+  return `${v.gewicht}×${v.reps!==null&&v.reps!==undefined?v.reps:'?'}`;
+}
+function vorigeSamenvatting(key) {
+  const v = vorigeSets[key]||[];
+  if (!v.length) return '';
+  return `<div style="font-size:14px;color:var(--accent);margin-top:3px">Vorige keer: ${v.map(x=>x.reps!==null&&x.reps!==undefined?x.reps:'?').join(' / ')} reps</div>`;
 }
 
 function renderSessie() {
@@ -649,6 +683,7 @@ function renderSessie() {
           </div>
         </td>
         <td><input type="number" value="${s.reps!==null?s.reps:''}" min="0" max="30" placeholder="—" onchange="setReps('${oef.oefening_key}',${i},this.value)"></td>
+        <td style="font-size:15px;color:var(--muted);white-space:nowrap;padding-left:6px">${vorigeTxt(oef.oefening_key,i)}</td>
         <td class="doel-lbl">${oef.reps_min}–${oef.reps_max}</td>
       </tr>`).join('');
     const extraTag = st.extra ? `<span style="font-size:10px;background:rgba(139,92,246,.2);color:var(--purple);padding:2px 6px;border-radius:10px;margin-left:6px">extra</span>` : '';
@@ -661,6 +696,7 @@ function renderSessie() {
         <div class="oef-title-wrap">
           <div class="oef-naam" style="${st.done?'text-decoration:line-through;color:var(--muted)':''}">${oef.oefening_naam}${extraTag}</div>
           <div class="oef-sub">${oef.sets_aantal||3} sets · ${oef.reps_min}–${oef.reps_max} reps · start ${st.sets[0].gewicht}kg</div>
+          ${vorigeSamenvatting(oef.oefening_key)}
         </div>
         <svg class="chevron ${st.open?'open':''}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
@@ -671,7 +707,7 @@ function renderSessie() {
           ${[3,4,5].map(n => `<button class="btn btn-sm ${st.sets.length===n?'btn-primary':'btn-ghost'}" onclick="setSetsAantal('${oef.oefening_key}',${n},${oef.gewicht_start||20},${oef.gewicht_stap||2.5})">${n}</button>`).join('')}
         </div>
         <table class="sets-table">
-          <thead><tr><th>Set</th><th>Gewicht (kg)</th><th>Reps</th><th>Doel</th></tr></thead>
+          <thead><tr><th>Set</th><th>Gewicht (kg)</th><th>Reps</th><th>Vorige</th><th>Doel</th></tr></thead>
           <tbody>${setsRows}</tbody>
         </table>
         <div class="smiley-row">
@@ -1303,6 +1339,7 @@ function herstelSessie() {
     document.getElementById('ss-'+f).className = 'smiley-btn' + (f===sessieGevoel?' sel-'+f:'');
   });
   renderSessie();
+  laadVorige(sessieState.oefs.map(o=>o.oefening_key)).then(renderSessie);
   showScreen('gym');
   toast('Sessie hersteld ⚡');
 }
