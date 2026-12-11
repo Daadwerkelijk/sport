@@ -661,7 +661,7 @@ async function laadVorige(keys) {
 function vorigeTxt(key,i) {
   const v = (vorigeSets[key]||[])[i];
   if (!v) return '—';
-  return `${v.gewicht}×${v.reps!==null&&v.reps!==undefined?v.reps:'?'}`;
+  return `${v.reps!==null&&v.reps!==undefined?v.reps:'?'}×${v.gewicht}`;
 }
 function vorigeSamenvatting(key) {
   const v = vorigeSets[key]||[];
