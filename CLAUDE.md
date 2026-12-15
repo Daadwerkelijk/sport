@@ -44,6 +44,7 @@ Vaste gegevens: `ALLE_OEFENINGEN` (key, naam, spiergroep) en `GEWICHT_REEKSEN` (
 - `gym_sessies`: één rij per training.
 - `gym_sets`: één rij per set, gekoppeld via `sessie_id`.
 - `fiets_ritten`: cardioritten.
+- RLS staat bewust uit op deze tabellen en op `espresso_sessies` (Koffie); de openbare sleutel mag ze lezen en schrijven. De data is niet gevoelig en de apps hebben geen login voor de gewone functies. Besluit van Daad op 15-12-2026: stel RLS niet opnieuw voor en voeg geen login toe voor de gewone functies. Het dashboard blijft hier een waarschuwing over tonen; die is bekend.
 
 ## Login en AI-analyse
 
