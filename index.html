@@ -947,7 +947,55 @@ async function heranalyseer() {
   analyseerGymSessie(_detailSessieId, fakeState);
 }
 
+// ── LOGIN VOOR DE AI-ANALYSE ───────────────────────────
+// Alleen de analyse vraagt een login (elke aanroep kost geld); de rest van de app niet.
+// Sport en Urenbank staan op hetzelfde domein en gebruiken hetzelfde Supabase-project,
+// dus supabase-js deelt de sessie: wie in Urenbank is ingelogd, is dat hier ook.
+let laatsteAnalyse = null;
+
+async function aiToken() {
+  const { data } = await sb.auth.getSession();
+  return data?.session?.access_token || null;
+}
+
+function toonAiLogin(melding='') {
+  document.getElementById('claude-output').innerHTML = `
+    <form onsubmit="stuurInloglink(event)" style="font-size:15px;line-height:1.5">
+      <p style="margin-bottom:12px">Log één keer in om de analyse te gebruiken. Daarna blijf je op dit apparaat ingelogd.</p>
+      <div class="form-group"><label for="ai-email">E-mailadres (hetzelfde als bij Urenbank)</label>
+        <input type="email" id="ai-email" autocomplete="email" required></div>
+      <p id="ai-login-info" role="status" style="margin-bottom:12px;color:var(--muted)"></p>
+      <button class="btn btn-primary" id="ai-login-btn">Stuur inloglink</button>
+      <button type="button" class="btn btn-ghost" style="margin-top:8px" onclick="opnieuwAnalyseren()">Ik ben ingelogd, analyseer</button>
+    </form>`;
+  document.getElementById('ai-login-info').textContent = melding;
+}
+
+async function stuurInloglink(e) {
+  e.preventDefault();
+  const email = document.getElementById('ai-email').value.trim();
+  const knop = document.getElementById('ai-login-btn');
+  const info = document.getElementById('ai-login-info');
+  knop.disabled = true;
+  try {
+    // De link landt in Urenbank: dat adres is al toegestaan in Supabase en deelt de sessie met Sport.
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/urenbank/', shouldCreateUser: false } });
+    if (error) throw error;
+    info.textContent = 'Er staat een inloglink in je mail. Open die op dit apparaat (Urenbank gaat open), kom terug naar Sport en tik op "Ik ben ingelogd, analyseer".';
+  } catch(err) {
+    const m = err?.message || '';
+    info.textContent = /signups not allowed|not found/i.test(m) ? 'Er is geen account met dit e-mailadres.'
+      : /rate limit|seconds/i.test(m) ? 'Je hebt net al een link aangevraagd. Wacht een minuut en probeer het opnieuw.'
+      : 'Versturen is niet gelukt. Controleer je verbinding en probeer het opnieuw.';
+  } finally { knop.disabled = false; }
+}
+
+function opnieuwAnalyseren() {
+  if (laatsteAnalyse) analyseerGymSessie(laatsteAnalyse.sessieId, laatsteAnalyse.state);
+}
+
 async function analyseerGymSessie(sessieId, state) {
+  laatsteAnalyse = { sessieId, state };
   const modal = document.getElementById('claude-modal');
   const output = document.getElementById('claude-output');
   const ritInfo = document.getElementById('claude-rit-info');
@@ -994,11 +1042,15 @@ Geef je analyse in deze structuur:
 Schrijf direct en persoonlijk in het Nederlands, maximaal 200 woorden. Gebruik geen opsommingstekens maar gewone alinea's per punt.`;
 
   try {
+    const token = await aiToken();
+    if (!token) { toonAiLogin(); return; }
     const resp = await fetch(`${SB_URL}/functions/v1/dynamic-action`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SB_KEY },
+      headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY, 'Authorization': 'Bearer ' + token },
       body: JSON.stringify({prompt})
     });
+    if (resp.status === 401) { toonAiLogin('Je login is verlopen. Vraag een nieuwe link aan.'); return; }
+    if (resp.status === 403) { toonAiLogin('Dit account heeft geen toegang tot de analyse.'); return; }
     const data = await resp.json();
     const tekst = data.content?.map(b=>b.text||'').join('') || 'Geen analyse ontvangen.';
     const secties = tekst.split(/\n(?=\d\.)/).filter(Boolean);
