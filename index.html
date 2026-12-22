@@ -10,6 +10,7 @@
 <link rel="manifest" href="/sport/manifest.json">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/sport/animatie.js"></script>
 <style>
 :root {
   --bg:#0f1117;--surface:#1a1f2e;--surface2:#242b3d;--border:#2e3650;
@@ -985,6 +986,7 @@ function renderSessie() {
       </div>
       <div class="oef-body ${st.open?'open':''}">
         <div class="oef-uitleg">${oef.uitleg||''}</div>
+        ${animatieKnop(oef.oefening_key)}
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
           <span style="font-size:13px;color:var(--muted)">Aantal sets:</span>
           ${[3,4,5].map(n => `<button class="btn btn-sm ${st.sets.length===n?'btn-primary':'btn-ghost'}" onclick="setSetsAantal('${oef.oefening_key}',${n},${oef.gewicht_start||20},${oef.gewicht_stap||2.5})">${n}</button>`).join('')}
@@ -1006,6 +1008,16 @@ function renderSessie() {
       </div>
     </div>`;
   }).join('');
+}
+
+// Knop alleen bij oefeningen die een animatie hebben; zonder animatie.js werkt de sessie gewoon door
+function animatieKnop(key) {
+  if (typeof oefAnimatie === 'undefined' || !oefAnimatie.heeft(key)) return '';
+  return `<button class="btn btn-sm btn-ghost" style="min-height:44px;margin-bottom:12px" onclick="toonAnimatie('${key}')">▶ Bekijk de uitvoering</button>`;
+}
+function toonAnimatie(key) {
+  const naam = ALLE_OEFENINGEN.find(o => o.key === key)?.naam || key;
+  oefAnimatie.open(key, naam, beoordeelOefening(key, sessieState?.klachten || []).tips);
 }
 
 function toggleOef(key) { sessieState.oefData[key].open=!sessieState.oefData[key].open; renderSessie(); }

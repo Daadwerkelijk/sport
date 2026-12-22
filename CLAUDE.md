@@ -16,6 +16,7 @@ Live: https://daadwerkelijk.github.io/sport (GitHub Pages, branch `main`). Een p
 ## Bestanden
 
 - `index.html`: de hele app (HTML, CSS en JavaScript). Geen buildstap.
+- `animatie.js`: geanimeerde uitleg per oefening (`oefAnimatie`), geladen vóór de app-code. Een nieuwe animatie komt in `ANIMATIES`, met dezelfde key als in `ALLE_OEFENINGEN`.
 - `sw.js`: service worker. App-bestanden network-first, externe libraries cache-first, Supabase nooit gecachet.
 - `manifest.json`, `icon-192.png`, `icon-512.png`: installatie als app.
 
@@ -29,6 +30,7 @@ Codeblokken beginnen met `// ── NAAM ──`. Schermen hebben id `screen-<na
 | Schema kiezen, sessie starten | `openGym`, `startGymFlow`, `beginSessie` |
 | Eigen programma, klachtenfilter | `openEigenProgramma`, `renderEigen`, `startEigenSessie`, `beoordeelOefening` |
 | Lopende sessie | `renderSessie`, `setGewicht`, `stapGewicht`, `setSetsAantal`, `saveSessie` |
+| Geanimeerde uitleg | `animatieKnop`, `toonAnimatie` |
 | Vorige keer per oefening | `laadVorige`, `vorigeTxt`, `vorigeSamenvatting` |
 | Concept bewaren en herstellen | `saveSessieLocaal`, `herstelDraft`, `herstelSessie` |
 | Sessiedetail | `openSessieDetail`, `heranalyseer` |
