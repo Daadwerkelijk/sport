@@ -99,6 +99,55 @@ const oefAnimatie = (() => {
     return arm(s, el, h) + schouderkop(s, e) + halter(h, 0);
   }
 
+  // Armen zijwaarts heffen, staand. a = bovenarm, b = onderarm, in graden vanaf recht omlaag.
+  // Armen 30 graden naar voren: van voren iets korter, van opzij een stukje zichtbaar.
+  const ZIJ_BEELD = ['6 6 288 358','-30 6 288 358'];
+  function zijwaarts(a, b, e, fase, { onder = false, hoek = 0 } = {}) {
+    const buiten = 52*Math.sin(a*RAD), buiten2 = buiten + 50*Math.sin(b*RAD), om = 52*Math.cos(a*RAD), om2 = om + 50*Math.cos(b*RAD);
+    const L = opzij([104,190], hoek, 93), S = L.schouder, hand = [S[0]+4+buiten2*.5, S[1]+om2];
+    const streep = y => beide(v => lijn([[150+v*88,y],[150+v*128,y]], 3, ACCENT, 'stroke-dasharray="2 8"'));
+    return [
+      lijn([[40,354],[260,354]], 6, STAAL) + staanVoor + recht(98,190,true) + streep(102) + (onder ? streep(176) : '')
+      + beide(v => { const h = [150+v*(36+buiten2*.87), 100+om2]; return arm([150+v*36,100], [150+v*(36+buiten*.87),100+om], h) + schouderkop([150+v*36,100], e) + schijf(h); })
+      + beide(v => onder ? pijl(fase, [150+v*112,238], [150+v*112,192]) : pijl(fase, [150+v*128,240], [150+v*128,192])),
+      lijn([[10,354],[220,354]], 6, STAAL) + staanOpzij(104) + L.svg + arm(S, [S[0]+2+buiten*.5,S[1]+om], hand) + schouderkop(S, e) + halter(hand, 0) + pijl(fase, [200,190], [200,132])
+    ];
+  }
+
+  // Voorovergebogen, armen zijwaarts omhoog. row: onderarmen blijven hangen
+  function voorover(a, b, e, fase, row) {
+    const L = opzij([92,204], -62), S = L.schouder, om = 52*Math.cos(a*RAD), om2 = om + 50*Math.cos(b*RAD), uit = 47*Math.sin(a*RAD), uit2 = uit + 44*Math.sin(b*RAD);
+    const hand = [S[0]+2, S[1]+om2], y = 158;
+    return [
+      lijn([[40,354],[260,354]], 6, STAAL) + beide(v => lid([[150+v*16,190],[150+v*24,270],[150+v*24,342]], 21))
+      + `<ellipse cx="150" cy="${y-4}" rx="42" ry="28" fill="${LIJF}"/>`
+      + beide(v => { const h = [150+v*(36+uit2), y+om2]; return arm([150+v*36,y], [150+v*(36+uit),y+om], h) + schouderkop([150+v*36,y], e) + (row ? halter(h, 0) : schijf(h)); })
+      + stip([150,y+16], 22, KAART) + stip([150,y+16], 19, LIJF) + beide(v => stip([150+v*7,y+22], 2.5, STAAL))
+      + beide(v => pijl(fase, [150+v*122,304], [150+v*122,254])),
+      lijn([[40,354],[250,354]], 6, STAAL) + lid([[94,208],[114,274],[94,342],[114,346]], 22) + L.svg
+      + arm(S, [S[0]+1,S[1]+om], hand) + schouderkop([S[0]-2,S[1]-2], e) + (row ? schijf(hand) : halter(hand, 0)) + pijl(fase, [226,280], [226,226])
+    ];
+  }
+
+  // Kabels van twee kanten naar het midden, van hoog of van laag
+  function kabelFly(p, e, fase, hoog) {
+    const ky = hoog ? 30 : 330, kx = 148;
+    const h = v => [150+v*mix(hoog ? 126 : 92, 10, p), hoog ? mix(86,146,p) : mix(186,96,p)];
+    const el = v => [150+v*mix(hoog ? 84 : 66, 50, p), hoog ? mix(100,134,p) : mix(144,118,p)];
+    const L = opzij([104,190], -8, 93), S = L.schouder;
+    const hand = [S[0]+mix(2,72,p), S[1]+(hoog ? mix(-12,46,p) : mix(88,-6,p))], el2 = [S[0]+mix(1,34,p), S[1]+(hoog ? mix(2,38,p) : mix(46,22,p))], K = [S[0]-28,ky];
+    return [
+      lijn([[2,354],[298,354]], 6, STAAL) + beide(v => lijn([[150+v*kx,350],[150+v*kx,22]], 8, STAAL) + lijn([[150+v*kx,ky],h(v)], 3, KABEL) + katrol([150+v*kx,ky]))
+      + staanVoor + recht(98,190,true) + borst(98, e)
+      + beide(v => arm([150+v*36,100], el(v), h(v)) + lijn([[h(v)[0],h(v)[1]-7],[h(v)[0],h(v)[1]+7]], 7, STANG))
+      + beide(v => hoog ? pijl(fase, [150+v*112,150], [150+v*74,184]) : pijl(fase, [150+v*106,112], [150+v*70,76])),
+      lijn([[0,354],[240,354]], 6, STAAL) + lijn([[K[0],350],[K[0],22]], 8, STAAL)
+      + lid([[104,196],[84,270],[56,340],[74,346]], 21) + lid([[106,196],[138,262],[134,340],[154,344]], 22) + L.svg
+      + `<path d="M${L.P([88,8])} Q${L.P([80,25],[60,19])} Q${L.P([66,6],[88,8])}Z" fill="${ACCENT}" stroke="${ACCENT}" stroke-width="4" opacity="${e}"/>`
+      + lijn([K,hand], 3, KABEL) + katrol(K) + arm(S, el2, hand) + stip(hand, 5, STANG) + (hoog ? pijl(fase, [214,110], [214,166]) : pijl(fase, [214,166], [214,110]))
+    ];
+  }
+
   // ── Oefeningen ──
   // duur: seconden per fase (start, heen, vasthouden, terug)
   // teken(p, e, fase, q): p = 0 begin tot 1 eind van de beweging, e = spierspanning 0 tot 1
@@ -231,19 +280,115 @@ const oefAnimatie = (() => {
     },
 
     lateral: {
-      duur: [1,1.4,.8,2.6], beeld: ['6 6 288 358','-30 6 288 358'], kijk: ['Van voren','Van opzij'], spier: 'Zijkant schouders',
+      duur: [1,1.4,.8,2.6], beeld: ZIJ_BEELD, kijk: ['Van voren','Van opzij'], spier: 'Zijkant schouders',
       stappen: [['Start','Sta rechtop, dumbbells naast je bovenbenen. Ellebogen licht gebogen.'],['Hef zijwaarts','Leid met je ellebogen, armen iets voor je lijf. Schouders laag. Adem uit.'],['Tot schouderhoogte','Niet hoger. Handen niet boven je ellebogen uit.'],['Langzaam zakken','In 2 à 3 tellen omlaag, zonder te zwaaien. Adem in.']],
+      teken: (p, e, fase) => zijwaarts(mix(8,88,p), mix(4,80,p), e, fase)
+    },
+
+    upperlimitlateral: {
+      duur: [1,1,.8,1.8], beeld: ZIJ_BEELD, kijk: ['Van voren','Van opzij'], spier: 'Zijkant schouders',
+      stappen: [['Start halverwege','Begin met je armen al half omhoog. Lager dan dit kom je niet.'],['Hef verder','Alleen het bovenste deel van de beweging. Schouders laag. Adem uit.'],['Net boven schouderhoogte','Even stil, romp rechtop.'],['Zak tot halverwege','Stop bij de onderste stippellijn, zo blijft er spanning op. Adem in.']],
+      teken: (p, e, fase) => zijwaarts(mix(45,97,p), mix(40,92,p), Math.max(.4, e), fase, { onder: true })
+    },
+
+    cheatlateral: {
+      duur: [1,.8,.8,3], beeld: ZIJ_BEELD, kijk: ['Van voren','Van opzij'], spier: 'Zijkant schouders',
+      stappen: [['Start iets voorover','Buig licht vanuit je heupen, rug recht. Dumbbells naast je bovenbenen.'],['Zwaai licht omhoog','Kom rechtop en gebruik dat zetje om de dumbbells omhoog te krijgen. Adem uit.'],['Tot schouderhoogte','Rechtop, niet achterover hangen. Even vasthouden.'],['Heel langzaam zakken','In 3 tellen omlaag zonder te zwaaien. Hier zit de winst. Adem in.']],
+      teken: (p, e, fase) => zijwaarts(mix(8,88,p), mix(4,80,p), e, fase, { hoek: mix(-16,0,p) })
+    },
+
+    ironcross: {
+      duur: [1.2,1.6,5,2], beeld: ZIJ_BEELD, kijk: ['Van voren','Van opzij'], spier: 'Schouders',
+      stappen: [['Start','Sta rechtop, buik aangespannen. Lichte dumbbells naast je lijf.'],['Armen omhoog','Hef zijwaarts tot schouderhoogte, ellebogen licht gebogen.'],['Zo lang mogelijk volhouden','Armen op schouderhoogte, schouders laag. Blijf rustig doorademen.'],['Rustig zakken','Stop als je armen zakken of je gaat hangen. Laat ze langzaam omlaag.']],
+      teken: (p, e, fase) => zijwaarts(mix(8,90,p), mix(4,86,p), e, fase)
+    },
+
+    hiphugger: {
+      duur: [1,1.3,.8,2.4], beeld: ['34 6 232 358','14 6 232 358'], kijk: ['Van voren','Van opzij'], spier: 'Zij- en achterkant schouders',
+      stappen: [['Start','Sta rechtop, dumbbells langs je bovenbenen, handpalmen naar elkaar.'],['Trek omhoog en naar achteren','Je ellebogen gaan naar buiten en naar achteren. De dumbbells blijven dicht langs je heupen. Adem uit.'],['Stop op navelhoogte','Draai je handen iets naar buiten en houd kort vast.'],['Langzaam zakken','Rustig terug langs je heupen. Adem in.']],
       teken(p, e, fase) {
-        // Armen 30 graden naar voren: van voren iets korter, van opzij een stukje zichtbaar
-        const a = mix(8,88,p) * RAD, b = mix(4,80,p) * RAD;
-        const buiten = 52*Math.sin(a), buiten2 = buiten + 50*Math.sin(b), om = 52*Math.cos(a), om2 = om + 50*Math.cos(b);
-        const L = opzij([104,190], 0, 93), S = L.schouder, hand = [S[0]+4+buiten2*.5, S[1]+om2];
+        const L = opzij([124,190], 0, 93), S = L.schouder, hand = [S[0]+mix(2,-12,p), S[1]+mix(102,70,p)];
         return [
-          lijn([[40,354],[260,354]], 6, STAAL) + staanVoor + recht(98,190,true)
-          + lijn([[22,102],[62,102]], 3, ACCENT, 'stroke-dasharray="2 8"') + lijn([[238,102],[278,102]], 3, ACCENT, 'stroke-dasharray="2 8"')
-          + beide(v => { const h = [150+v*(36+buiten2*.87), 100+om2]; return arm([150+v*36,100], [150+v*(36+buiten*.87),100+om], h) + schouderkop([150+v*36,100], e) + schijf(h); })
-          + beide(v => pijl(fase, [150+v*129,206], [150+v*129,152])),
-          lijn([[10,354],[220,354]], 6, STAAL) + staanOpzij(104) + L.svg + arm(S, [S[0]+2+buiten*.5,S[1]+om], hand) + schouderkop(S, e) + halter(hand, 0) + pijl(fase, [192,190], [192,132])
+          vloer2 + staanVoor + recht(98,190,true)
+          + beide(v => { const h = [150+v*(mix(46,60,p)+14*klem((p-.6)/.4)), mix(202,168,p)]; return arm([150+v*36,100], [150+v*mix(41,72,p),mix(152,124,p)], h) + schouderkop([150+v*36,100], e) + schijf(h); })
+          + beide(v => pijl(fase, [150+v*102,206], [150+v*102,154])),
+          lijn([[40,354],[220,354]], 6, STAAL) + staanOpzij(124) + L.svg + arm(S, [S[0]+mix(0,-36,p),S[1]+mix(52,28,p)], hand) + schouderkop(S, e) + halter(hand, 0) + pijl(fase, [66,204], [50,154])
+        ];
+      }
+    },
+
+    reardeltfly: {
+      duur: [1,1.4,1,2.6], beeld: ['6 90 288 272','0 90 288 272'], kijk: ['Van voren','Van opzij'], spier: 'Achterkant schouders',
+      stappen: [['Start','Buig voorover vanuit je heupen, rug recht, knieën licht gebogen. Armen hangen, handpalmen naar elkaar.'],['Hef zijwaarts','Armen wijd met licht gebogen ellebogen. Je romp blijft stil. Adem uit.'],['Tot schouderhoogte','Knijp achter in je schouders, nek lang.'],['Langzaam zakken','In 2 à 3 tellen omlaag. Adem in.']],
+      teken: (p, e, fase) => voorover(mix(4,82,p), mix(2,74,p), e, fase, false)
+    },
+
+    reardeltrow: {
+      duur: [1,1.4,1,2.4], beeld: ['6 90 288 272','0 90 288 272'], kijk: ['Van voren','Van opzij'], spier: 'Achterkant schouders',
+      stappen: [['Start','Buig voorover vanuit je heupen, rug recht, knieën licht gebogen. Armen hangen, handpalmen naar achteren.'],['Trek je ellebogen op','Ellebogen wijd naar buiten, onderarmen blijven recht naar beneden hangen. Adem uit.'],['Tot schouderhoogte','Bovenarmen in één lijn met je schouders. Even vasthouden.'],['Langzaam zakken','Rustig terug tot je armen weer lang zijn. Adem in.']],
+      teken: (p, e, fase) => voorover(mix(4,84,p), 0, e, fase, true)
+    },
+
+    cablefly: {
+      duur: [1,1.5,1,2.6], beeld: ['-12 6 324 358','-40 6 324 358'], kijk: ['Van voren','Van opzij'], spier: 'Borst',
+      stappen: [['Start','Kabels hoog. Eén voet voor, romp iets naar voren. Armen wijd, ellebogen licht gebogen.'],['Breng je handen samen','Met een grote boog omlaag en naar elkaar toe. Je ellebogen houden dezelfde knik. Adem uit.'],['Houd 1 tel vast','Handen bij elkaar voor je borst. Span je borst aan.'],['Langzaam openen','Terug tot je handen op schouderhoogte zijn, niet achter je lijf. Adem in.']],
+      teken: (p, e, fase) => kabelFly(p, e, fase, true)
+    },
+
+    lowcablefly: {
+      duur: [1,1.5,1,2.6], beeld: ['-12 6 324 358','-40 6 324 358'], kijk: ['Van voren','Van opzij'], spier: 'Bovenkant borst',
+      stappen: [['Start','Kabels op de laagste stand. Eén voet voor, armen laag en wijd, ellebogen licht gebogen.'],['Breng je handen omhoog samen','Met een boog naar voren en omhoog. Je ellebogen houden dezelfde knik. Adem uit.'],['Houd 1 tel vast','Handen bij elkaar op schouderhoogte. Span je bovenborst aan.'],['Langzaam openen','In 2 à 3 tellen terug naar laag en wijd. Adem in.']],
+      teken: (p, e, fase) => kabelFly(p, e, fase, false)
+    },
+
+    'seated-row': {
+      duur: [1,1.4,1,2.6], beeld: ['24 82 232 278','34 82 232 278'], kijk: ['Van opzij','Van achteren'], spier: 'Rug',
+      stappen: [['Start','Zit rechtop, voeten op de plaat, knieën licht gebogen. Armen lang naar voren.'],['Trek naar je buik','Ellebogen langs je lijf naar achteren. Je romp blijft bijna stil. Adem uit.'],['Houd 1 tel vast','Handgreep bij je buik. Knijp je schouderbladen samen.'],['Langzaam terug','In 2 à 3 tellen tot je armen lang zijn, zonder je rug bol te maken. Adem in.']],
+      teken(p, e, fase) {
+        const L = opzij([84,250], mix(-6,3,p)), S = L.schouder, hand = [mix(188,122,p), mix(186,212,p)], k = mix(22,12,p);
+        return [
+          vloer + lijn([[84,348],[84,282]], 9, STAAL) + lijn([[50,276],[126,276]], 14, STAAL) + lijn([[244,354],[244,190]], 8, STAAL) + lijn([[224,222],[218,282]], 9, STAAL) + lijn([[221,262],[244,262]], 6, STAAL)
+          + lid([[88,252],[152,230],[204,266],[210,246]], 21) + L.svg + `<path d="M${L.P([82,-13])} Q${L.P([50,-19],[18,-12])} Q${L.P([45,2],[78,5])}Z" fill="${ACCENT}" opacity="${e}"/>`
+          + lijn([[240,196],hand], 3, KABEL) + katrol([242,196]) + arm(S, elleboog(S, hand), hand) + lijn([[hand[0]+4,hand[1]-9],[hand[0]+4,hand[1]+9]], 7, STANG) + pijl(fase, [214,150], [160,150]),
+          vloer2 + beide(v => lid([[150+v*(33+mix(5,18,p)),mix(178,206,p)],[150+v*14,mix(186,212,p)]], 16)) + recht(157,250) + lijn([[150,350],[150,284]], 10, STAAL) + lijn([[108,274],[192,274]], 16, STAAL)
+          + beide(v => `<path d="M${150+v*33},177 Q${150+v*30},209 ${150+v*7},244 Q${150+v*5},215 ${150+v*8},199 Z" fill="${ACCENT}" opacity="${e}"/>` + vlak(`M${150+v*(k-6)},163 L${150+v*(k+9)},162 L${150+v*(k-1)},193Z`, '#7f8ba6'))
+          + beide(v => lid([[150+v*34,160],[150+v*(33+mix(5,18,p)),mix(178,206,p)]], 17) + stip([150+v*(33+mix(5,18,p)),mix(178,206,p)], 6, ACCENT))
+          + (fase === 2 ? beide(v => pijl(1, [150+v*98,176], [150+v*62,176])) : '')
+        ];
+      }
+    },
+
+    dips: {
+      duur: [1,2.2,.6,1.4], beeld: ['16 6 232 358','34 6 232 358'], kijk: ['Van opzij','Van voren'], spier: 'Borst en triceps',
+      stappen: [['Start','Steun op gestrekte armen, schouders laag. Romp iets voorover, knieën gebogen.'],['Laat je zakken','In 2 à 3 tellen omlaag. Je ellebogen gaan naar achteren. Adem in.'],['Tot 90 graden','Stop als je bovenarmen ongeveer horizontaal zijn. Niet dieper.'],['Druk omhoog','Duw jezelf op tot je armen bijna gestrekt zijn. Adem uit.']],
+      teken(p, e, fase) {
+        const hoek = mix(-10,-24,p), S = [mix(122,138,p), mix(96,146,p)], H = [S[0]-95*Math.sin(-hoek*RAD), S[1]+95*Math.cos(hoek*RAD)];
+        const L = opzij(H, hoek), hand = [122,196], el = elleboog(S, hand), sy = mix(94,142,p), hy = sy + 92;
+        return [
+          vloer + lijn([[180,204],[180,350]], 8, STAAL) + lijn([[84,204],[192,204]], 8, STANG)
+          + lid([[H[0]+2,H[1]+4],[H[0]+10,H[1]+66],[H[0]-42,H[1]+88]], 21) + L.svg
+          + `<path d="M${L.P([88,8])} Q${L.P([80,25],[60,19])} Q${L.P([66,6],[88,8])}Z" fill="${ACCENT}" stroke="${ACCENT}" stroke-width="4" opacity="${e}"/>`
+          + arm(S, el, hand) + spier([mix(S[0],el[0],.25)-2,mix(S[1],el[1],.25)], [mix(S[0],el[0],.72)-2,mix(S[1],el[1],.72)], 8, e) + pijl(fase, [208,96], [208,154]),
+          vloer2 + beide(v => lijn([[150+v*62,204],[150+v*62,350]], 8, STAAL) + stip([150+v*62,202], 9, STANG))
+          + beide(v => lid([[150+v*12,hy+8],[150+v*13,hy+72]], 21)) + recht(sy, hy, true) + borst(sy, e)
+          + beide(v => arm([150+v*36,sy+2], [150+v*mix(50,74,p),mix(148,162,p)], [150+v*62,194])) + pijl(fase, [246,96], [246,154])
+        ];
+      }
+    },
+
+    incline: {
+      duur: [1,2.4,.6,1.4], beeld: ['14 62 232 298','34 62 232 298'], kijk: ['Van opzij','Van voren'], spier: 'Bovenkant borst',
+      stappen: [['Start','Bank op 30 tot 45 graden, voeten plat. Dumbbells met gestrekte armen boven je schouders.'],['Laat zakken','In 2 à 3 tellen schuin naar buiten, tot naast je bovenborst. Onderarmen blijven rechtop. Adem in.'],['Voel de rek','Even stil. Ellebogen iets onder je schouders, niet dieper.'],['Druk omhoog','Omhoog en iets naar elkaar toe. Adem uit.']],
+      teken(p, e, fase) {
+        const L = opzij([158,258], 55), S = L.schouder, hand = [mix(S[0]+4,S[0]+16,p), mix(S[1]-98,S[1]-22,p)], el = [mix(S[0]+2,S[0]+12,p), hand[1]+48];
+        const a = mix(74,-28,p) * RAD, ex = 36 + 52*Math.cos(a), ey = 178 - 52*Math.sin(a), hx = mix(42,86,p), y = ey - Math.sqrt(2500 - (hx-ex)**2);
+        return [
+          vloer + lijn([[164,350],[164,290]], 9, STAAL) + lijn([[78,232],[78,350]], 8, STAAL) + lijn([L.op(6,-28),L.op(140,-26)], 14, KUSSEN) + lijn([[140,284],[190,280]], 14, KUSSEN)
+          + lid([[160,258],[214,240],[212,340],[230,344]], 22) + L.svg
+          + `<path d="M${L.P([92,8])} Q${L.P([84,25],[62,20])} Q${L.P([68,6],[92,8])}Z" fill="${ACCENT}" stroke="${ACCENT}" stroke-width="4" opacity="${e}"/>`
+          + arm(S, el, hand) + schijf(hand) + pijl(fase, [150,108], [150,166]),
+          vloer2 + lijn([[150,140],[150,256]], 60, KUSSEN) + lijn([[150,350],[150,284]], 10, STAAL) + recht(176,250,true) + borst(176, e) + zitbeenVoor
+          + beide(v => arm([150+v*36,178], [150+v*ex,ey], [150+v*hx,y]) + halter([150+v*hx,y], 0))
         ];
       }
     },
