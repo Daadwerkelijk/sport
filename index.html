@@ -620,14 +620,15 @@ async function startGymFlow() {
 
   const badgeMap = {'Borst':'badge-borst','Schouder':'badge-schouder','Borst + Schouder':'badge-combi','Rug':'badge-rug'};
   const eigenLast = lastMap[EIGEN_NAAM] ? dagGeleden(lastMap[EIGEN_NAAM]) : null;
-  document.getElementById('schema-list').innerHTML = `<div class="schema-card" onclick="openEigenProgramma()">
+  const eigenKaart = `<div class="schema-card" onclick="openEigenProgramma()">
       <div class="card-row">
         <div class="sc-naam">${EIGEN_NAAM}</div>
         <span class="badge badge-combi">Zelf kiezen</span>
       </div>
       <div class="sc-info">Kies zelf je oefeningen, met filter op klachten en spiergroep</div>
       ${eigenLast!==null ? `<div class="sc-last">Laatste: ${eigenLast===0?'vandaag':eigenLast===1?'gisteren':eigenLast+'d geleden'}</div>` : ''}
-    </div>` + namen.map(naam => {
+    </div>`;
+  document.getElementById('schema-list').innerHTML = namen.map(naam => {
     const oefs = SCHEMAS.filter(s => s.naam === naam);
     const last = lastMap[naam];
     const dag = last ? dagGeleden(last) : null;
@@ -642,7 +643,7 @@ async function startGymFlow() {
         ? `<div class="sc-last">Laatste: ${dag===0?'vandaag':dag===1?'gisteren':dag+'d geleden'}</div>`
         : `<div class="sc-last" style="color:var(--muted)">Nog niet gedaan</div>`}
     </div>`;
-  }).join('');
+  }).join('') + eigenKaart;
 }
 
 // ── EIGEN PROGRAMMA ────────────────────────────────────
