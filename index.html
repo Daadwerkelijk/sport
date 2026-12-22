@@ -1149,9 +1149,11 @@ async function saveSessie(metAnalyse=false) {
     const savedState = sessieState;
     sessieState = null;
     showScreen('home');
+    startGymFlow();   // Gym-scherm terug naar de schemakeuze
     if (metAnalyse) analyseerGymSessie(sessie.id, savedState);
   } catch(e) {
     toast('Fout: ' + e.message, 4000);
+  } finally {
     setBtnLoading('save-sessie-btn', false);
     setBtnLoading('save-sessie-btn2', false);
   }
