@@ -26,7 +26,7 @@ Codeblokken beginnen met `// ── NAAM ──`. Schermen hebben id `screen-<na
 | Onderdeel | Functies |
 |---|---|
 | Home | `loadHome` |
-| Schema kiezen, sessie starten | `startGymFlow`, `beginSessie` |
+| Schema kiezen, sessie starten | `openGym`, `startGymFlow`, `beginSessie` |
 | Eigen programma, klachtenfilter | `openEigenProgramma`, `renderEigen`, `startEigenSessie`, `beoordeelOefening` |
 | Lopende sessie | `renderSessie`, `setGewicht`, `stapGewicht`, `setSetsAantal`, `saveSessie` |
 | Vorige keer per oefening | `laadVorige`, `vorigeTxt`, `vorigeSamenvatting` |
