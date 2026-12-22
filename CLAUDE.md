@@ -27,6 +27,7 @@ Codeblokken beginnen met `// ── NAAM ──`. Schermen hebben id `screen-<na
 |---|---|
 | Home | `loadHome` |
 | Schema kiezen, sessie starten | `startGymFlow`, `beginSessie` |
+| Eigen programma, klachtenfilter | `openEigenProgramma`, `renderEigen`, `startEigenSessie`, `beoordeelOefening` |
 | Lopende sessie | `renderSessie`, `setGewicht`, `stapGewicht`, `setSetsAantal`, `saveSessie` |
 | Vorige keer per oefening | `laadVorige`, `vorigeTxt`, `vorigeSamenvatting` |
 | Concept bewaren en herstellen | `saveSessieLocaal`, `herstelDraft`, `herstelSessie` |
@@ -36,7 +37,7 @@ Codeblokken beginnen met `// ── NAAM ──`. Schermen hebben id `screen-<na
 | Cardio | `loadRitten`, `renderRitten`, `saveRit` |
 | Voortgang | `loadVoortgang`, `renderVoortgang` |
 
-Vaste gegevens: `ALLE_OEFENINGEN` (key, naam, spiergroep) en `GEWICHT_REEKSEN` (gewichten per apparaat).
+Vaste gegevens: `ALLE_OEFENINGEN` (key, naam, spiergroep), `GEWICHT_REEKSEN` (gewichten per apparaat) en `KLACHTEN` (per klacht: afgeraden oefeningen en oefeningen die een aanpassing vragen).
 
 ## Data (Supabase)
 
@@ -59,5 +60,7 @@ Vaste gegevens: `ALLE_OEFENINGEN` (key, naam, spiergroep) en `GEWICHT_REEKSEN` (
 - `gym_sets` heeft geen kolom `oefening_naam`, en de setkolom heet `set_nummer`. Haal de naam uit `ALLE_OEFENINGEN`.
 - Het gewicht van set 1 wijzigen slaat dat gewicht meteen op als startgewicht in `gym_schemas`.
 - Een nieuwe oefening met vaste gewichtsstappen hoort in `ALLE_OEFENINGEN` én `GEWICHT_REEKSEN`. Dumbbellgewichten zijn per arm.
+- Beoordeel een nieuwe oefening ook in `KLACHTEN`: wat daar niet staat, toont het filter als geschikt.
+- Een eigen programma staat niet in `gym_schemas`. De laatste keuze staat in `localStorage` (`sport_eigen_programma`), de sessie krijgt `schema_naam` "Eigen programma" en de klachten staan in `notities`.
 - Alle apps op `daadwerkelijk.github.io` delen cache- en browseropslag. Verwijder alleen caches met voorvoegsel `sport-tracker-` en gebruik nooit `localStorage.clear()`: dat wist ook de login.
 - Meldt GitHub Pages een deployment "in progress", start de deployment dan opnieuw in plaats van opnieuw te uploaden.

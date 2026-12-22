@@ -129,6 +129,18 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
 .add-oef-panel{background:var(--surface2);border-radius:var(--radius);border:1px solid var(--border);padding:14px;margin-bottom:12px}
 .oef-pick-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .oef-pick-row select{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 10px;font-size:14px}
+.pil-rij{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pil{padding:8px 14px;border-radius:20px;border:1px solid var(--border);background:none;color:var(--muted);font-size:13px;cursor:pointer}
+.pil.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.kies-rij{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.kies-rij.gekozen{border-color:var(--accent)}
+.kies-nr{width:26px;height:26px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.gekozen .kies-nr{background:var(--accent);border-color:var(--accent);color:#fff}
+.kies-uitleg{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+.kies-tip{font-size:12px;color:var(--yellow);margin-top:4px;line-height:1.4}
+#eigen-aanpassing summary{cursor:pointer;font-size:14px;color:var(--yellow);padding:10px 0}
+.eigen-start{position:sticky;bottom:-16px;background:var(--bg);padding:10px 0 16px}
+.eigen-start .btn:disabled{opacity:.5}
 .error-banner{background:rgba(239,68,68,.1);border:1px solid var(--red);border-radius:var(--radius);padding:12px;font-size:13px;color:var(--red);margin-bottom:12px}
 </style>
 </head>
@@ -164,6 +176,25 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
         <h1>Gym</h1>
         <p class="subtitle">Kies je sessie</p>
         <div id="schema-list"><div class="loading-row"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+    <div id="gym-eigen" style="display:none">
+      <div style="padding-top:16px">
+        <div class="card-row" style="margin-bottom:16px">
+          <div><h1>Eigen programma</h1><div class="subtitle" style="margin-bottom:0">Kies zelf je oefeningen</div></div>
+          <button class="btn btn-sm btn-ghost" onclick="startGymFlow()">← Terug</button>
+        </div>
+        <h3>Klachten</h3>
+        <div class="pil-rij" id="eigen-klachten"></div>
+        <div id="eigen-klacht-info"></div>
+        <h3>Spiergroep</h3>
+        <div class="pil-rij" id="eigen-spiergroepen"></div>
+        <div id="eigen-lijst"></div>
+        <details id="eigen-aanpassing">
+          <summary id="eigen-aanpassing-titel"></summary>
+          <div id="eigen-aanpassing-lijst"></div>
+        </details>
+        <div class="eigen-start"><button class="btn btn-primary" id="eigen-start-btn" onclick="startEigenSessie()"></button></div>
       </div>
     </div>
     <div id="gym-sessie" style="display:none">
@@ -365,6 +396,105 @@ const ALLE_OEFENINGEN = [
   {key:'ironcross',naam:'Iron Cross',spiergroep:'schouder',reps_min:1,reps_max:99,gewicht_start:4,gewicht_stap:2,uitleg:'1 set, zo lang mogelijk volhouden. Noteer het aantal reps of seconden.'},
 ];
 
+// ── KLACHTEN ───────────────────────────────────────────
+// Algemene richtlijn per klacht, geen medisch advies.
+// niet: afgeraden. aanpassing: alleen met de genoemde aanpassing. Niet genoemd: geschikt.
+// Nieuwe oefening? Beoordeel hem hier voor elke klacht, anders geldt hij als geschikt.
+const KLACHTEN = {
+  onderrug: {
+    naam:'Onderrug',
+    niet:['overhead','seated-row','cheatlateral','reardeltrow','hiphugger','ironcross'],
+    aanpassing:{
+      bankdrukken:'Voeten plat, rug niet hol trekken en lichter dan normaal.',
+      incline:'Pak de dumbbells van bankhoogte, niet van de grond.',
+      cablefly:'Stapstand, buik aanspannen, licht gewicht.',
+      lowcablefly:'Zak door je knieën om de kabels te pakken. Licht gewicht.',
+      lateral:'Zittend tegen een rugleuning, licht gewicht.',
+      frontraise:'Zittend tegen een rugleuning, licht gewicht.',
+      isoaltfront:'Zittend tegen een rugleuning, licht gewicht.',
+      upperlimitlateral:'Rechtop blijven, niet zwaaien, licht gewicht.',
+      curls:'Zittend tegen een rugleuning.',
+      hammercurl:'Zittend tegen een rugleuning.',
+      cablecurl:'Rechtop, niet achterover hangen, licht gewicht.',
+      reardeltfly:'Alleen rechtop aan de kabel, niet voorovergebogen.',
+      dips:'Rustig in- en uitstappen, niet zwaaien.',
+    }},
+  nek: {
+    naam:'Nek',
+    niet:['overhead','dips','upperlimitlateral','cheatlateral','hiphugger','ironcross'],
+    aanpassing:{
+      bankdrukken:'Hoofd ontspannen op de bank laten liggen.',
+      incline:'Hoofd tegen de bank laten rusten.',
+      pulldown:'Stang altijd voor je langs, kin niet naar voren.',
+      facepull:'Licht gewicht, schouders laag houden.',
+      lateral:'Licht gewicht, schouders laag houden.',
+      frontraise:'Licht gewicht, schouders laag houden.',
+      isoaltfront:'Licht gewicht, schouders laag houden.',
+      reardeltfly:'Alleen rechtop aan de kabel, schouders laag houden.',
+      reardeltrow:'Nek in het verlengde van je rug, licht gewicht.',
+    }},
+  schouder: {
+    naam:'Schouder',
+    niet:['overhead','dips','upperlimitlateral','cheatlateral','hiphugger','ironcross'],
+    aanpassing:{
+      bankdrukken:'Ellebogen dichter bij je lijf, niet te diep zakken.',
+      incline:'Handpalmen naar elkaar, niet te diep zakken.',
+      chestpress:'Ellebogen niet achter je lijf laten komen.',
+      cablefly:'Handen niet achter je lijf laten komen, licht gewicht.',
+      lowcablefly:'Niet boven schouderhoogte, licht gewicht.',
+      pulldown:'Stang voor je langs, armen boven niet helemaal uithangen.',
+      facepull:'Kabel lager zetten, licht gewicht.',
+      lateral:'Duimen omhoog, onder schouderhoogte blijven.',
+      frontraise:'Duimen omhoog, onder schouderhoogte blijven.',
+      isoaltfront:'Duimen omhoog, onder schouderhoogte blijven.',
+      reardeltfly:'Licht gewicht, onder schouderhoogte blijven.',
+      reardeltrow:'Licht gewicht, ellebogen onder schouderhoogte.',
+    }},
+  elleboog: {
+    naam:'Elleboog',
+    niet:['triceps','dips','curls','cablecurl','cheatlateral','hiphugger','ironcross'],
+    aanpassing:{
+      bankdrukken:'Lichter, ellebogen niet op slot.',
+      incline:'Lichter, ellebogen niet op slot.',
+      chestpress:'Lichter, ellebogen niet op slot.',
+      overhead:'Lichter, ellebogen niet op slot.',
+      hammercurl:'Licht gewicht, langzaam laten zakken.',
+      pulldown:'Niet te hard knijpen, lichter dan normaal.',
+      'seated-row':'Niet te hard knijpen, lichter dan normaal.',
+      facepull:'Niet te hard knijpen, licht gewicht.',
+      lateral:'Niet te hard knijpen, licht gewicht.',
+      frontraise:'Niet te hard knijpen, licht gewicht.',
+      isoaltfront:'Niet te hard knijpen, licht gewicht.',
+      upperlimitlateral:'Niet te hard knijpen, licht gewicht.',
+      reardeltfly:'Niet te hard knijpen, licht gewicht.',
+      reardeltrow:'Niet te hard knijpen, licht gewicht.',
+    }},
+  pols: {
+    naam:'Pols',
+    niet:['bankdrukken','dips','cheatlateral','hiphugger'],
+    aanpassing:{
+      incline:'Handpalmen naar elkaar, polsen recht.',
+      overhead:'Handpalmen naar elkaar, polsen recht.',
+      chestpress:'Polsen recht houden, lichter dan normaal.',
+      triceps:'Gebruik het touw in plaats van de stang.',
+      cablecurl:'Gebruik het touw in plaats van de stang.',
+      curls:'Duimen omhoog houden, zoals bij de Hammer Curl.',
+      ironcross:'Polsen recht houden, licht gewicht.',
+    }},
+};
+
+// Beoordeelt een oefening voor alle gekozen klachten samen; de strengste telt.
+function beoordeelOefening(key, klachten) {
+  const tips = [];
+  for (const k of klachten) {
+    if (KLACHTEN[k].niet.includes(key)) return { niveau:'niet', tips:[] };
+    const tip = KLACHTEN[k].aanpassing[key];
+    if (tip && !tips.includes(tip)) tips.push(tip);
+  }
+  return { niveau: tips.length ? 'aanpassing' : 'geschikt', tips };
+}
+function klachtNamen(klachten) { return (klachten||[]).map(k => KLACHTEN[k]?.naam.toLowerCase()).filter(Boolean).join(', '); }
+
 // ── UTILS ──────────────────────────────────────────────
 function toast(msg, dur=2500) {
   const t = document.getElementById('toast');
@@ -463,6 +593,7 @@ async function loadHome() {
 // ── GYM PICKER ────────────────────────────────────────
 async function startGymFlow() {
   document.getElementById('gym-picker').style.display = 'block';
+  document.getElementById('gym-eigen').style.display = 'none';
   document.getElementById('gym-sessie').style.display = 'none';
   document.getElementById('schema-list').innerHTML = '<div class="loading-row"><div class="spinner"></div></div>';
 
@@ -477,7 +608,15 @@ async function startGymFlow() {
   (sessies||[]).forEach(s => { if (!lastMap[s.schema_naam]) lastMap[s.schema_naam] = s.datum; });
 
   const badgeMap = {'Borst':'badge-borst','Schouder':'badge-schouder','Borst + Schouder':'badge-combi','Rug':'badge-rug'};
-  document.getElementById('schema-list').innerHTML = namen.map(naam => {
+  const eigenLast = lastMap[EIGEN_NAAM] ? dagGeleden(lastMap[EIGEN_NAAM]) : null;
+  document.getElementById('schema-list').innerHTML = `<div class="schema-card" onclick="openEigenProgramma()">
+      <div class="card-row">
+        <div class="sc-naam">${EIGEN_NAAM}</div>
+        <span class="badge badge-combi">Zelf kiezen</span>
+      </div>
+      <div class="sc-info">Kies zelf je oefeningen, met filter op klachten en spiergroep</div>
+      ${eigenLast!==null ? `<div class="sc-last">Laatste: ${eigenLast===0?'vandaag':eigenLast===1?'gisteren':eigenLast+'d geleden'}</div>` : ''}
+    </div>` + namen.map(naam => {
     const oefs = SCHEMAS.filter(s => s.naam === naam);
     const last = lastMap[naam];
     const dag = last ? dagGeleden(last) : null;
@@ -493,6 +632,143 @@ async function startGymFlow() {
         : `<div class="sc-last" style="color:var(--muted)">Nog niet gedaan</div>`}
     </div>`;
   }).join('');
+}
+
+// ── EIGEN PROGRAMMA ────────────────────────────────────
+const EIGEN_NAAM = 'Eigen programma';
+const EIGEN_OPSLAG = 'sport_eigen_programma';
+let eigen = { klachten:[], keuze:[] };   // keuze = keys in de volgorde van aantikken
+let eigenSpiergroep = '';
+
+function openEigenProgramma() {
+  // Laatste keuze op dit apparaat terughalen; onbekende waarden vallen weg
+  try {
+    const b = JSON.parse(localStorage.getItem(EIGEN_OPSLAG)) || {};
+    eigen.klachten = (b.klachten||[]).filter(k => KLACHTEN[k]);
+    eigen.keuze = (b.keuze||[]).filter(k => ALLE_OEFENINGEN.some(o => o.key === k)
+      && beoordeelOefening(k, eigen.klachten).niveau !== 'niet');
+  } catch(e) { eigen = { klachten:[], keuze:[] }; }
+  eigenSpiergroep = '';
+  document.getElementById('gym-picker').style.display = 'none';
+  document.getElementById('gym-eigen').style.display = 'block';
+  document.getElementById('eigen-aanpassing').open = false;
+  renderEigen();
+}
+
+function toggleKlacht(k) {
+  if (eigen.klachten.includes(k)) {
+    eigen.klachten = eigen.klachten.filter(x => x !== k);
+  } else {
+    eigen.klachten.push(k);
+    // Wat door deze klacht niet meer zonder meer geschikt is, gaat uit de keuze
+    const over = eigen.keuze.filter(key => beoordeelOefening(key, [k]).niveau === 'geschikt');
+    const weg = eigen.keuze.length - over.length;
+    eigen.keuze = over;
+    if (weg) toast(`${weg} ${weg===1?'oefening':'oefeningen'} uit je keuze gehaald`);
+  }
+  renderEigen();
+}
+function setEigenSpiergroep(g) { eigenSpiergroep = g; renderEigen(); }
+function toggleEigenOef(key) {
+  eigen.keuze = eigen.keuze.includes(key) ? eigen.keuze.filter(k => k !== key) : [...eigen.keuze, key];
+  renderEigen();
+}
+
+function renderEigen() {
+  try { localStorage.setItem(EIGEN_OPSLAG, JSON.stringify(eigen)); } catch(e) {}
+  const pil = (tekst, actief, actie) =>
+    `<button class="pil ${actief?'active':''}" aria-pressed="${actief}" onclick="${actie}">${tekst}</button>`;
+  document.getElementById('eigen-klachten').innerHTML = Object.entries(KLACHTEN)
+    .map(([k,v]) => pil(v.naam, eigen.klachten.includes(k), `toggleKlacht('${k}')`)).join('');
+  const groepen = [...new Set(ALLE_OEFENINGEN.flatMap(o => o.spiergroep.split('/')))];
+  document.getElementById('eigen-spiergroepen').innerHTML = pil('Alles', !eigenSpiergroep, `setEigenSpiergroep('')`)
+    + groepen.map(g => pil(g[0].toUpperCase()+g.slice(1), eigenSpiergroep===g, `setEigenSpiergroep('${g}')`)).join('');
+
+  const lijst = ALLE_OEFENINGEN
+    .filter(o => !eigenSpiergroep || o.spiergroep.split('/').includes(eigenSpiergroep))
+    .map(o => ({...o, ...beoordeelOefening(o.key, eigen.klachten)}));
+  const badge = {borst:'badge-borst', schouder:'badge-schouder', rug:'badge-rug'};
+  const rij = o => {
+    const nr = eigen.keuze.indexOf(o.key) + 1;
+    return `<button class="kies-rij ${nr?'gekozen':''}" aria-pressed="${!!nr}" onclick="toggleEigenOef('${o.key}')">
+      <span class="kies-nr">${nr||''}</span>
+      <span style="flex:1">
+        <span class="card-row"><span class="oef-naam">${o.naam}</span><span class="badge ${badge[o.spiergroep]||'badge-combi'}" style="margin-top:0">${o.spiergroep}</span></span>
+        <span class="kies-uitleg" style="display:block">${o.uitleg}</span>
+        ${o.tips.map(t => `<span class="kies-tip" style="display:block">⚠️ ${t}</span>`).join('')}
+      </span>
+    </button>`;
+  };
+  const geschikt = lijst.filter(o => o.niveau === 'geschikt');
+  const aanpassing = lijst.filter(o => o.niveau === 'aanpassing');
+  document.getElementById('eigen-klacht-info').innerHTML = eigen.klachten.length ? klachtWaarschuwing() : '';
+  document.getElementById('eigen-lijst').innerHTML = geschikt.map(rij).join('')
+    || '<div style="color:var(--muted);font-size:13px;padding:8px 0">Geen geschikte oefeningen met deze filters</div>';
+  document.getElementById('eigen-aanpassing').style.display = aanpassing.length ? 'block' : 'none';
+  const gekozenAanp = aanpassing.filter(o => eigen.keuze.includes(o.key)).length;
+  document.getElementById('eigen-aanpassing-titel').textContent =
+    `Alleen met aanpassing (${aanpassing.length}${gekozenAanp?`, ${gekozenAanp} gekozen`:''})`;
+  document.getElementById('eigen-aanpassing-lijst').innerHTML = aanpassing.map(rij).join('');
+
+  const n = eigen.keuze.length;
+  const btn = document.getElementById('eigen-start-btn');
+  btn.disabled = !n;
+  btn.textContent = n ? `Start met ${n} ${n===1?'oefening':'oefeningen'}` : 'Kies je oefeningen';
+}
+
+function klachtWaarschuwing() {
+  return `<div class="overload-banner"><div class="icon">⚠️</div><div>Begin lichter dan je gewend bent en stop als de pijn toeneemt.
+    <span style="color:var(--muted);font-size:12px">Dit filter is een algemene richtlijn. Ga naar je huisarts of fysio bij uitstraling, tintelingen, krachtsverlies of klachten die aanhouden.</span></div></div>`;
+}
+
+async function startEigenSessie() {
+  const keys = [...eigen.keuze];
+  if (!keys.length) return;
+  const btn = document.getElementById('eigen-start-btn');
+  btn.disabled = true;
+  keys.forEach(k => delete vorigeSets[k]);
+  await laadVorige(keys);
+  // Zonder id: gewicht en sets wijzigen in een eigen programma past de vaste schema's niet aan
+  const oefs = keys.map((key, i) => {
+    const o = ALLE_OEFENINGEN.find(x => x.key === key);
+    const { tips } = beoordeelOefening(key, eigen.klachten);
+    const vorig = parseFloat(vorigeSets[key]?.[0]?.gewicht);
+    return { id:null, naam:EIGEN_NAAM, oefening_key:key, oefening_naam:o.naam, spiergroep:o.spiergroep,
+      sets_aantal:3, reps_min:o.reps_min, reps_max:o.reps_max,
+      gewicht_start: vorig > 0 ? vorig : o.gewicht_start, gewicht_stap:o.gewicht_stap, volgorde:i+1,
+      uitleg: o.uitleg + tips.map(t => ` ⚠️ ${t}`).join('') };
+  });
+  sessieState = { naam:EIGEN_NAAM, klachten:[...eigen.klachten], oefs, oefData:{} };
+  oefs.forEach(oef => {
+    sessieState.oefData[oef.oefening_key] = { open:false, done:false, gevoel:null, extra:false,
+      sets: pyramidWeights(oef.gewicht_start, oef.gewicht_stap, 3, GEWICHT_REEKSEN[oef.oefening_key]).map(g => ({gewicht:g, reps:null})) };
+  });
+  sessieGevoel = null;
+  addOefOpen = false;
+  ['happy','ok','sad'].forEach(f => document.getElementById('ss-'+f).className='smiley-btn');
+  document.getElementById('gym-eigen').style.display = 'none';
+  document.getElementById('gym-sessie').style.display = 'block';
+  document.getElementById('sessie-titel').textContent = EIGEN_NAAM;
+  document.getElementById('sessie-datum').textContent = fmtDatum(new Date().toISOString().split('T')[0]);
+  document.getElementById('add-oef-panel').style.display = 'none';
+  toonSessieKlachten();
+  vulAddOefSelect();
+  renderSessie();
+  document.getElementById('app').scrollTop = 0;
+}
+
+// Klachten staan in de notitie, zodat ze bij de sessie bewaard blijven
+function toonSessieKlachten() {
+  const namen = klachtNamen(sessieState.klachten);
+  document.getElementById('sessie-notities').value = namen ? `Klachten: ${namen}` : '';
+  document.getElementById('overload-banners').innerHTML = namen ? klachtWaarschuwing() : '';
+}
+
+// Keuzelijst voor een extra oefening: zonder wat al in de sessie zit en zonder wat bij de klachten niet geschikt is
+function vulAddOefSelect() {
+  document.getElementById('add-oef-select').innerHTML = ALLE_OEFENINGEN
+    .filter(o => !sessieState.oefData[o.key] && beoordeelOefening(o.key, sessieState.klachten||[]).niveau === 'geschikt')
+    .map(o => `<option value="${o.key}">${o.naam} (${o.spiergroep})</option>`).join('');
 }
 
 // ── SESSIE ─────────────────────────────────────────────
@@ -595,10 +871,7 @@ async function beginSessie(naam) {
     };
   });
 
-  const sel = document.getElementById('add-oef-select');
-  const huidigeKeys = new Set(oefs.map(o => o.oefening_key));
-  sel.innerHTML = ALLE_OEFENINGEN.filter(o => !huidigeKeys.has(o.key))
-    .map(o => `<option value="${o.key}">${o.naam} (${o.spiergroep})</option>`).join('');
+  vulAddOefSelect();
 
   document.getElementById('add-oef-panel').style.display = 'none';
   await laadVorige(oefs.map(o=>o.oefening_key));
@@ -615,14 +888,13 @@ async function addExtraOef() {
   if (!key || sessieState.oefData[key]) { toast('Al toegevoegd'); return; }
   const oef = ALLE_OEFENINGEN.find(o => o.key === key);
   if (!oef) return;
-  const extraOef = { id:Date.now(), naam:sessieState.naam, oefening_key:oef.key, oefening_naam:oef.naam,
+  const extraOef = { id:null, naam:sessieState.naam, oefening_key:oef.key, oefening_naam:oef.naam,
     spiergroep:oef.spiergroep, sets_aantal:3, reps_min:oef.reps_min, reps_max:oef.reps_max,
     gewicht_start:oef.gewicht_start, gewicht_stap:oef.gewicht_stap, volgorde:99, uitleg:oef.uitleg };
   sessieState.oefs.push(extraOef);
   sessieState.oefData[oef.key] = { open:true, done:false, gevoel:null, extra:true,
     sets: pyramidWeights(oef.gewicht_start, oef.gewicht_stap, 3, GEWICHT_REEKSEN[oef.key]).map(g => ({gewicht:g, reps:null})) };
-  const sel = document.getElementById('add-oef-select');
-  Array.from(sel.options).forEach(opt => { if (opt.value === key) opt.remove(); });
+  vulAddOefSelect();
   addOefOpen = false;
   document.getElementById('add-oef-panel').style.display = 'none';
   await laadVorige([oef.key]);
@@ -737,13 +1009,7 @@ function skipOef(key) { sessieState.oefData[key].done='skip'; sessieState.oefDat
 function removeExtraOef(key) {
   sessieState.oefs = sessieState.oefs.filter(o => o.oefening_key !== key);
   delete sessieState.oefData[key];
-  const oef = ALLE_OEFENINGEN.find(o => o.key === key);
-  if (oef) {
-    const sel = document.getElementById('add-oef-select');
-    const opt = document.createElement('option');
-    opt.value = oef.key; opt.textContent = `${oef.naam} (${oef.spiergroep})`;
-    sel.appendChild(opt);
-  }
+  vulAddOefSelect();
   renderSessie(); toast('Oefening verwijderd');
 }
 // Vaste gewichtsreeksen voor machines met onregelmatige stappen
@@ -821,7 +1087,7 @@ async function setSetsAantal(key, n, start, stap) {
     if (idx >= 0) SCHEMAS[idx].sets_aantal = n;
   }
   renderSessie();
-  toast(`✓ ${n} sets onthouden`);
+  toast(oef?.id ? `✓ ${n} sets onthouden` : `✓ ${n} sets`);
 }
 function setOefGevoel(key,g) { sessieState.oefData[key].gevoel=g; renderSessie(); }
 function setOefOpmerking(key,v) { sessieState.oefData[key].opmerking=v; saveSessieLocaal(); }
@@ -944,6 +1210,7 @@ async function heranalyseer() {
   });
   const oefs = Object.keys(oefData).map(key => ({ oefening_key: key, oefening_naam: sets.find(s=>s.oefening_key===key)?.oefening_naam || key }));
   const fakeState = { naam: window._detailSessie?.schema_naam, oefs, oefData };
+  fakeState.klachtTekst = window._detailSessie?.notities?.match(/^Klachten: (.+)/)?.[1];
   analyseerGymSessie(_detailSessieId, fakeState);
 }
 
@@ -1024,11 +1291,14 @@ async function analyseerGymSessie(sessieId, state) {
   modal.style.display = 'flex';
   setTimeout(()=>modal.classList.add('open'),10);
 
+  const klachten = state.klachtTekst || klachtNamen(state.klachten);
+  const klachtRegel = klachten ? `\nKlachten: ${klachten}. De sporter koos oefeningen die daarbij passen en traint bewust lichter. Houd daar rekening mee en adviseer geen verzwaring zolang de klachten er zijn.` : '';
+
   const prompt = `Je bent een ervaren personal trainer. Een sporter (man, 49 jaar, 177cm, 77kg, traint ~2x per week in de gym al een jaar) heeft zojuist een gym sessie afgerond. Analyseer de sessie en geef persoonlijk, concreet advies.
 
 === SESSIE ===
 Schema: ${state.naam}
-Datum: ${datum}
+Datum: ${datum}${klachtRegel}
 
 Oefeningen:
 ${oefRegels}
@@ -1391,14 +1661,9 @@ function herstelSessie() {
   document.getElementById('gym-sessie').style.display = 'block';
   document.getElementById('sessie-titel').textContent = sessieState.naam;
   document.getElementById('sessie-datum').textContent = fmtDatum(new Date().toISOString().split('T')[0]);
-  document.getElementById('sessie-notities').value = '';
-  document.getElementById('overload-banners').innerHTML = '';
   document.getElementById('add-oef-panel').style.display = 'none';
-  // Vul de oefening-dropdown opnieuw (zonder oefeningen die al in sessie zitten)
-  const huidigeKeys = new Set(sessieState.oefs.map(o => o.oefening_key));
-  const sel = document.getElementById('add-oef-select');
-  sel.innerHTML = ALLE_OEFENINGEN.filter(o => !huidigeKeys.has(o.key))
-    .map(o => `<option value="${o.key}">${o.naam} (${o.spiergroep})</option>`).join('');
+  toonSessieKlachten();
+  vulAddOefSelect();
   ['happy','ok','sad'].forEach(f => {
     document.getElementById('ss-'+f).className = 'smiley-btn' + (f===sessieGevoel?' sel-'+f:'');
   });
