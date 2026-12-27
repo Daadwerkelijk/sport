@@ -218,7 +218,7 @@ h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;le
           <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--muted)">OEFENING TOEVOEGEN</div>
           <div class="oef-pick-row">
             <select id="add-oef-select"></select>
-            <button class="btn btn-sm btn-primary" onclick="addExtraOef()">Toevoegen</button>
+            <button class="btn btn-sm btn-primary" id="add-oef-btn" onclick="addExtraOef()">Toevoegen</button>
           </div>
         </div>
         <div class="card" style="margin-top:4px">
@@ -776,11 +776,18 @@ function toonSessieKlachten() {
   document.getElementById('overload-banners').innerHTML = namen ? klachtWaarschuwing() : '';
 }
 
-// Keuzelijst voor een extra oefening: zonder wat al in de sessie zit en zonder wat bij de klachten niet geschikt is
+// Keuzelijst voor een extra oefening: wat nog niet in de sessie zit. Bij klachten staan oefeningen
+// die een aanpassing vragen in een eigen groep en vallen afgeraden oefeningen weg.
 function vulAddOefSelect() {
-  document.getElementById('add-oef-select').innerHTML = ALLE_OEFENINGEN
-    .filter(o => !sessieState.oefData[o.key] && beoordeelOefening(o.key, sessieState.klachten||[]).niveau === 'geschikt')
+  const over = ALLE_OEFENINGEN.filter(o => !sessieState.oefData[o.key])
+    .map(o => ({...o, ...beoordeelOefening(o.key, sessieState.klachten||[])}));
+  const opties = niveau => over.filter(o => o.niveau === niveau)
     .map(o => `<option value="${o.key}">${o.naam} (${o.spiergroep})</option>`).join('');
+  const geschikt = opties('geschikt'), aanpassing = opties('aanpassing');
+  const sel = document.getElementById('add-oef-select');
+  sel.innerHTML = (geschikt + (aanpassing ? `<optgroup label="Alleen met aanpassing">${aanpassing}</optgroup>` : ''))
+    || '<option value="">Geen oefeningen meer over</option>';
+  document.getElementById('add-oef-btn').disabled = !sel.value;
 }
 
 // ── SESSIE ─────────────────────────────────────────────
@@ -900,9 +907,11 @@ async function addExtraOef() {
   if (!key || sessieState.oefData[key]) { toast('Al toegevoegd'); return; }
   const oef = ALLE_OEFENINGEN.find(o => o.key === key);
   if (!oef) return;
+  const { tips } = beoordeelOefening(key, sessieState.klachten||[]);
   const extraOef = { id:null, naam:sessieState.naam, oefening_key:oef.key, oefening_naam:oef.naam,
     spiergroep:oef.spiergroep, sets_aantal:3, reps_min:oef.reps_min, reps_max:oef.reps_max,
-    gewicht_start:oef.gewicht_start, gewicht_stap:oef.gewicht_stap, volgorde:99, uitleg:oef.uitleg };
+    gewicht_start:oef.gewicht_start, gewicht_stap:oef.gewicht_stap, volgorde:99,
+    uitleg: oef.uitleg + tips.map(t => ` ⚠️ ${t}`).join('') };
   sessieState.oefs.push(extraOef);
   sessieState.oefData[oef.key] = { open:true, done:false, gevoel:null, extra:true,
     sets: pyramidWeights(oef.gewicht_start, oef.gewicht_stap, 3, GEWICHT_REEKSEN[oef.key]).map(g => ({gewicht:g, reps:null})) };
