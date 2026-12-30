@@ -198,6 +198,30 @@ const oefAnimatie = (() => {
       }
     },
 
+    pecdeck: {
+      duur: [1,1.5,1,2.6], beeld: ['-22 62 300 298','0 62 300 298'], kijk: ['Van opzij','Van boven'], spier: 'Borst',
+      stappen: [['Start','Rug en hoofd tegen de leuning, voeten plat. Handgrepen op borsthoogte, armen wijd, ellebogen licht gebogen.'],['Breng je handen samen','Met een grote boog naar voren. Je ellebogen houden dezelfde knik. Adem uit.'],['Houd 1 tel vast','Handen bij elkaar voor je borst. Span je borst aan, schouders tegen de leuning.'],['Langzaam openen','In 2 à 3 tellen terug, tot je handen net voor je lijf zijn. Niet verder naar achteren. Adem in.']],
+      teken(p, e, fase) {
+        // a = bovenarm, b = onderarm, in graden vanaf recht opzij naar voren
+        const a = mix(5,95,p) * RAD, b = a + 23 * RAD, voor = 52*Math.sin(a), voor2 = voor + 50*Math.sin(b);
+        const L = opzij([112,250], 6), S = L.schouder, el = [S[0]+voor,S[1]+9], hand = [S[0]+voor2,S[1]+14];
+        const sch = v => [150+v*34,250], el2 = v => [150+v*(34+52*Math.cos(a)),250-voor], h = v => [150+v*(34+52*Math.cos(a)+50*Math.cos(b)),250-voor2];
+        // Hefboom van het toestel, van boven gezien aan de buitenkant van de arm
+        const c = a + 11 * RAD, naast = (q, v) => [q[0]+v*22*Math.sin(c), q[1]+22*Math.cos(c)];
+        return [
+          vloer + lijn([[46,354],[46,76],[S[0],76]], 8, STAAL) + stoel(112) + lijn([[84,262],[70,112]], 13, KUSSEN) + lijn([[46,190],[76,190]], 7, STAAL)
+          + lijn([[S[0],76],[hand[0],76],[hand[0],hand[1]-12]], 6, STAAL) + stip([S[0],76], 9, STAAL) + zitbeen + L.svg
+          + `<path d="M${L.P([88,8])} Q${L.P([80,25],[60,19])} Q${L.P([66,6],[88,8])}Z" fill="${ACCENT}" stroke="${ACCENT}" stroke-width="4" opacity="${e}"/>`
+          + lijn([[hand[0],hand[1]-12],[hand[0],hand[1]+12]], 9, STANG) + arm(S, el, hand) + stip(hand, 4.5, STAAL) + pijl(fase, [150,216], [206,216]),
+          lijn([[112,284],[188,284]], 16, KUSSEN)
+          + beide(v => lid([[150+v*16,240],[150+v*20,178]], 22)) + boven(252)
+          + beide(v => `<path d="M${150+v*3},224 Q${150+v*28},222 ${150+v*40},242 Q${150+v*22},252 ${150+v*3},246Z" fill="${ACCENT}" opacity="${e}"/>`)
+          + beide(v => lijn([naast(sch(v), v), naast(h(v), v), h(v)], 6, STAAL) + stip(naast(sch(v), v), 8, STAAL))
+          + beide(v => arm(sch(v), el2(v), h(v)) + stip(h(v), 6, STANG)) + bovenHoofd(266) + beide(v => pijl(fase, [150+v*132,172], [150+v*90,122]))
+        ];
+      }
+    },
+
     triceps: {
       duur: [1,1.2,1,2.4], beeld: ['24 6 232 358','34 6 232 358'], kijk: ['Van opzij','Van voren'], spier: 'Triceps (achterkant bovenarm)',
       stappen: [['Start','Sta rechtop, knieën licht gebogen. Ellebogen tegen je zij, onderarmen schuin omhoog.'],['Duw omlaag','Alleen je onderarmen bewegen. Je ellebogen blijven op hun plek. Adem uit.'],['Houd 1 tel vast','Armen gestrekt, stang voor je bovenbenen. Span je triceps aan.'],['Langzaam terug','Laat de stang rustig omhoog komen tot net boven je ellebogen. Adem in.']],
